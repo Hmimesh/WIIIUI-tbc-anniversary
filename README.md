@@ -1,3 +1,9 @@
+## Anniversary fork notice
+
+- This repository is a personal **WoW Anniversary compatibility fork** of WIIIUI and is **not** the main/original release.
+- I maintain this fork in my own time.
+- Please also check out and support the original project by **Fiur** here: [Fiurs-Hearth/WIIIUI](https://github.com/Fiurs-Hearth/WIIIUI)
+
 ## $\color{#f00}{\textsf{NEW - Align Center Option, Chat area width option.}}$
 - Option to center entire UI
 - **Disabled** (default) → The UI uses the classic Warcraft III–style anchoring based on the screen edges.  
@@ -49,8 +55,19 @@ This addon is currently being adapted to run on the modern WoW Anniversary clien
 - Split the old monolithic addon logic into `compat.lua`, `theme.lua`, `config.lua`, `layout.lua`, and `core.lua`.
 - Added compatibility helpers for older API usage that changed on newer clients.
 - Hardened menu/input handling so the config and customize UI are less likely to trap keyboard input.
+- Fixed the general HUD numeric input boxes so values can be clicked, focused, and typed again on the current client.
 - Updated backdrop handling for newer clients, including a fix for the customize flow crashing when reading backdrop data.
 - Added more guards around modern/Edit Mode client behavior and missing Blizzard UI pieces.
+- Fixed a current-client Blizzard Settings assertion path by keeping addon helper behavior local instead of stomping Blizzard globals.
+- Cleaned up the cogwheel menu show/hide flow so stray config buttons do not remain visible after closing the menu.
+- Re-anchored the cogwheel more reliably against the screen edge so it behaves better across scale changes.
+- Hid more leftover Blizzard player-frame art, including the old health bar, power bar, animated loss bars, and related text.
+- Added stronger suppression for the old Blizzard XP/status tracking bar visuals on the Anniversary client.
+- Added extra right-side chat-holder stretch tuning and support for compressing that area lower on the Anniversary client.
+- Added a dedicated middle-filler width slider for the right-side bridge art.
+- Added movable extra action-slot clusters: both the 6-slot inventory block and the 3-slot minimap block can now be repositioned in game.
+- Added center-UI modes for Anniversary testing, including centered layouts with and without the chat/inventory area.
+- Ongoing work is being done on theme-specific bottom-right bridge/lid alignment for Human, Orc, and Undead on the Anniversary client.
 
 ### What is needed for it to work
 
@@ -66,6 +83,26 @@ This addon is currently being adapted to run on the modern WoW Anniversary clien
 - Some layout, customize, or current-client compatibility issues may still remain.
 - In-game validation is still required after each round of fixes.
 - This should currently be considered a testing/WIP build rather than a final stable release.
+
+### Current Anniversary patch notes
+
+- The bottom-right cog button has been nudged farther right so it is easier to see and click on the modern client.
+- The cogwheel is also being re-anchored against the screen edge so scale changes do not push it away from the corner.
+- The right-side chat holder now supports more stretch/width tuning to better cover the far-right gap.
+- The middle bridge/filler art now has its own width slider so that asset can be tuned independently.
+- The chat-height/extend control now supports values down to `-20`, which allows the visible right chat-holder area to compress to roughly the old `100`-height look.
+- The old Blizzard player frame health/power visuals are intentionally hidden so they do not bleed through the custom WIIIUI frame art.
+- The old Blizzard XP/status-tracking bar is also being suppressed more aggressively on the Anniversary client.
+- The HUD/general menu number boxes have been fixed so they accept focus and typing again.
+- The 6-slot inventory cluster can be moved with `Alt + Right Mouse Drag`.
+- The 3-slot minimap action cluster can also be moved with `Alt + Right Mouse Drag`.
+- Theme-specific bottom-right bridge alignment is still being tuned, with Night Elf currently the cleanest reference path.
+
+### In-game Edit Mode reference file
+
+- The repo now includes `edit_file.txt`.
+- This file is a user-provided Anniversary/Edit Mode reference seed for tinkering with the new UI layout.
+- Treat it as a base/sample while testing in-game positioning on the modern client.
 
 ## Installation
 * [Download the addon](https://github.com/Fiurs-Hearth/WIIIUI/archive/refs/heads/master.zip)
@@ -128,10 +165,12 @@ inventorySlots, Hide: Checked
 * Zoom minimap in and out with the mousescroll while hovering over the minimap
 * Scroll chat up or down with mousescroll while hovering over the chat
 * 3 extra custom bindable actionslots next to the minimap, hearthstone is automatically put into the top one if it's empty
+  * Current Anniversary build: move the 3-slot cluster with `Alt + Right Mouse Drag`
 
 ![minimap_empty_filled](https://user-images.githubusercontent.com/97316608/148685189-52fcec77-3a74-41d5-9656-ca19863fb7a1.png)
 
 * 6 extra custom bindable actionslots where you can put spells, items, consumables etc.
+  * Current Anniversary build: move the 6-slot cluster with `Alt + Right Mouse Drag`
 
 ![InventorySlots](https://user-images.githubusercontent.com/97316608/148687365-64b098b1-96ce-4e82-a3b1-f4ba88ef45f0.png)
 

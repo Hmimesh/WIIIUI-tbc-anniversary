@@ -16,6 +16,135 @@ local function SetTextureIfPresent(region, texture)
 	end
 end
 
+local function SetAlphaIfPresent(frame, alpha)
+	if frame and frame.SetAlpha then
+		frame:SetAlpha(alpha)
+	end
+end
+
+local function AddFrameIfPresent(list, frame)
+	if frame then
+		table.insert(list, frame)
+	end
+end
+
+local function HideStatusTrackingFrameIfPresent(frame)
+	if not frame then
+		return
+	end
+
+	SetAlphaIfPresent(frame, 0)
+	HideFrameIfPresent(frame)
+
+	if(frame.HookScript and not frame.WIIIUIStatusTrackingHideHooked)then
+		WIIIUI_HookScript(frame, "OnShow", function(self)
+			SetAlphaIfPresent(self, 0)
+			HideFrameIfPresent(self)
+		end)
+		frame.WIIIUIStatusTrackingHideHooked = true
+	elseif(frame.SetScript and not frame.WIIIUIStatusTrackingHideHooked)then
+		WIIIUI_SetScript(frame, "OnShow", function(self)
+			SetAlphaIfPresent(self, 0)
+			HideFrameIfPresent(self)
+		end)
+		frame.WIIIUIStatusTrackingHideHooked = true
+	end
+end
+
+local function HideOldXPBarArtifacts()
+	local framesToHide = {}
+	local defaultExpBar = MainMenuExpBar or MainMenuBarExpBar
+	local mainStatusTrackingBarContainer = _G['MainStatusTrackingBarContainer']
+	local statusTrackingBarManager = _G['StatusTrackingBarManager']
+
+	AddFrameIfPresent(framesToHide, defaultExpBar)
+	AddFrameIfPresent(framesToHide, MainMenuBarMaxLevelBar)
+	AddFrameIfPresent(framesToHide, ExhaustionTick)
+	AddFrameIfPresent(framesToHide, _G['StatusTrackingBarManagerSingleBarContainer'])
+	AddFrameIfPresent(framesToHide, _G['StatusTrackingBarManagerDoubleBarContainer'])
+	AddFrameIfPresent(framesToHide, mainStatusTrackingBarContainer)
+	AddFrameIfPresent(framesToHide, statusTrackingBarManager)
+
+	if(mainStatusTrackingBarContainer)then
+		AddFrameIfPresent(framesToHide, mainStatusTrackingBarContainer.Bar)
+		AddFrameIfPresent(framesToHide, mainStatusTrackingBarContainer.StatusBar)
+		AddFrameIfPresent(framesToHide, mainStatusTrackingBarContainer.LeftBar)
+		AddFrameIfPresent(framesToHide, mainStatusTrackingBarContainer.RightBar)
+	end
+
+	if(statusTrackingBarManager)then
+		AddFrameIfPresent(framesToHide, statusTrackingBarManager.SingleBarContainer)
+		AddFrameIfPresent(framesToHide, statusTrackingBarManager.DoubleBarContainer)
+		AddFrameIfPresent(framesToHide, statusTrackingBarManager.SingleBarLarge)
+		AddFrameIfPresent(framesToHide, statusTrackingBarManager.SingleBarSmall)
+	end
+
+	for _, frame in ipairs(framesToHide) do
+		HideStatusTrackingFrameIfPresent(frame)
+	end
+
+	SetTextureIfPresent(MainMenuXPBarTexture0, '')
+	SetTextureIfPresent(MainMenuXPBarTexture1, '')
+	SetTextureIfPresent(MainMenuXPBarTexture2, '')
+	SetTextureIfPresent(MainMenuXPBarTexture3, '')
+end
+
+local function SuppressBasePlayerFrameArt()
+	if(not PlayerFrame)then
+		return
+	end
+
+	if(PlayerFrame.SetBackdrop)then
+		WIIIUI_SetBackdrop(PlayerFrame, nil)
+	end
+
+	SetTextureIfPresent(PlayerFrameBackground, "")
+	SetTextureIfPresent(PlayerPortrait, "")
+	SetTextureIfPresent(PlayerFrameTexture, "")
+	SetTextureIfPresent(PlayerStatusTexture, "")
+	SetTextureIfPresent(PlayerFrameFlash, "")
+	SetAlphaIfPresent(PlayerFrameGroupIndicator, 0)
+	SetAlphaIfPresent(PlayerAttackBackground, 0)
+	HideFrameIfPresent(PlayerPortrait)
+	HideFrameIfPresent(PlayerName)
+	HideFrameIfPresent(PlayerLevelText)
+	SetAlphaIfPresent(PlayerFrameHealthBar, 0)
+	SetAlphaIfPresent(PlayerFrameManaBar, 0)
+	SetAlphaIfPresent(PlayerFrameHealthBarAnimatedLossBar, 0)
+	SetAlphaIfPresent(PlayerFrameManaBarAnimatedLossBar, 0)
+	HideFrameIfPresent(PlayerFrameHealthBar)
+	HideFrameIfPresent(PlayerFrameManaBar)
+	HideFrameIfPresent(PlayerFrameHealthBarAnimatedLossBar)
+	HideFrameIfPresent(PlayerFrameManaBarAnimatedLossBar)
+	HideFrameIfPresent(PlayerFrameManaBarText)
+	HideFrameIfPresent(PlayerFrameHealthBarText)
+
+	if(PlayerFrameManaBarText and PlayerFrameManaBarText.SetPoint)then
+		PlayerFrameManaBarText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, -300)
+	end
+	if(PlayerFrameHealthBarText and PlayerFrameHealthBarText.SetPoint)then
+		PlayerFrameHealthBarText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, -300)
+	end
+end
+
+local function HidePlayerFrameIconArtifacts()
+	SetAlphaIfPresent(PlayerStatusGlow, 0)
+	SetAlphaIfPresent(PlayerRestGlow, 0)
+	SetAlphaIfPresent(PlayerAttackGlow, 0)
+	HideFrameIfPresent(PlayerStatusGlow)
+	HideFrameIfPresent(PlayerLeaderIcon)
+	HideFrameIfPresent(PlayerMasterIcon)
+	HideFrameIfPresent(PlayerPVPIcon)
+	HideFrameIfPresent(PlayerRestIcon)
+	HideFrameIfPresent(PlayerRestGlow)
+	HideFrameIfPresent(PlayerAttackIcon)
+	HideFrameIfPresent(PlayerAttackGlow)
+	HideFrameIfPresent(PlayerHitIndicator)
+	HideFrameIfPresent(PlayerFrameAlternateManaBar)
+	HideFrameIfPresent(PlayerFrameMyHealPredictionBar)
+	HideFrameIfPresent(PlayerFrameOtherHealPredictionBar)
+end
+
 local function GetPlayerCastBar()
 	return _G['PlayerCastingBarFrame'] or _G['CastingBarFrame']
 end
@@ -42,6 +171,757 @@ local function FormatPlayerPowerText()
 	end
 
 	return currentPower.." / "..maxPower
+end
+
+local function GetPlayerPowerBarColor()
+	local powerType = UnitPowerType("player") or 0
+
+	if(powerType == 1)then		-- Rage
+		return 0.85, 0.12, 0.12
+	elseif(powerType == 3)then	-- Energy
+		return 0.95, 0.82, 0.12
+	end
+
+	return 0.15, 0.45, 1		-- Mana and safe default
+end
+
+local function EnsureResourceBarBackdrop(statusBar)
+	if(not statusBar)then
+		return
+	end
+
+	if(not statusBar.WIIIUI_Backdrop)then
+		statusBar.WIIIUI_Backdrop = statusBar:CreateTexture(nil, "BACKGROUND")
+		statusBar.WIIIUI_Backdrop:SetAllPoints(statusBar)
+	end
+
+	statusBar.WIIIUI_Backdrop:SetTexture("Interface\\AddOns\\WIIIUI\\art\\other\\black_background")
+	statusBar.WIIIUI_Backdrop:SetVertexColor(0, 0, 0, 0.75)
+end
+
+local function EnsurePaintedPlayerResourceBars()
+	local parentFrame = barTextFrame or UIParent
+	local healthBar = _G['WIIIUI_PlayerHealthBar']
+	local powerBar = _G['WIIIUI_PlayerPowerBar']
+
+	if(not healthBar)then
+		healthBar = CreateFrame("StatusBar", "WIIIUI_PlayerHealthBar", parentFrame)
+	end
+	if(not powerBar)then
+		powerBar = CreateFrame("StatusBar", "WIIIUI_PlayerPowerBar", parentFrame)
+	end
+
+	if(healthBar:GetParent() ~= parentFrame)then
+		healthBar:SetParent(parentFrame)
+	end
+	if(powerBar:GetParent() ~= parentFrame)then
+		powerBar:SetParent(parentFrame)
+	end
+
+	healthBar:SetStatusBarTexture("Interface\\AddOns\\WIIIUI\\art\\other\\white_background")
+	powerBar:SetStatusBarTexture("Interface\\AddOns\\WIIIUI\\art\\other\\white_background")
+	EnsureResourceBarBackdrop(healthBar)
+	EnsureResourceBarBackdrop(powerBar)
+
+	if(healthBar.SetOrientation)then
+		healthBar:SetOrientation("HORIZONTAL")
+	end
+	if(powerBar.SetOrientation)then
+		powerBar:SetOrientation("HORIZONTAL")
+	end
+
+	healthBar:SetReverseFill(false)
+	powerBar:SetReverseFill(false)
+
+	return healthBar, powerBar
+end
+
+local function UpdatePaintedPlayerResources()
+	local healthBar, powerBar = EnsurePaintedPlayerResourceBars()
+	local currentHealth, maxHealth
+	local currentPower, maxPower
+	local powerR, powerG, powerB
+
+	if(not healthBar or not powerBar)then
+		return
+	end
+
+	currentHealth = UnitHealth("player") or 0
+	maxHealth = math.max(UnitHealthMax("player") or 0, 1)
+	currentPower = UnitPower("player") or 0
+	maxPower = math.max(UnitPowerMax("player") or 0, 1)
+	powerR, powerG, powerB = GetPlayerPowerBarColor()
+
+	healthBar:SetMinMaxValues(0, maxHealth)
+	healthBar:SetValue(currentHealth)
+	healthBar:SetStatusBarColor(0.12, 0.72, 0.18, 1)
+	healthBar:Show()
+
+	powerBar:SetMinMaxValues(0, maxPower)
+	powerBar:SetValue(currentPower)
+	powerBar:SetStatusBarColor(powerR, powerG, powerB, 1)
+	if(maxPower <= 0)then
+		powerBar:Hide()
+	else
+		powerBar:Show()
+	end
+
+	if(WIIIUI_HealthText and WIIIUI_HealthText.SetText)then
+		WIIIUI_HealthText:SetText(FormatPlayerHealthText())
+	end
+	if(WIIIUI_PowerText and WIIIUI_PowerText.SetText)then
+		WIIIUI_PowerText:SetText(FormatPlayerPowerText())
+	end
+end
+
+local function RegisterPaintedPlayerResourceEvents()
+	local resourceEventFrame = _G['WIIIUI_PlayerResourceEventFrame']
+
+	if(not resourceEventFrame)then
+		resourceEventFrame = CreateFrame("Frame", "WIIIUI_PlayerResourceEventFrame", UIParent, nil)
+	end
+
+	resourceEventFrame:UnregisterAllEvents()
+	resourceEventFrame:RegisterEvent("PLAYER_LOGIN")
+	resourceEventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+	resourceEventFrame:RegisterEvent("UNIT_HEALTH")
+	resourceEventFrame:RegisterEvent("UNIT_MAXHEALTH")
+	resourceEventFrame:RegisterEvent("UNIT_POWER_UPDATE")
+	resourceEventFrame:RegisterEvent("UNIT_MAXPOWER")
+	resourceEventFrame:RegisterEvent("UNIT_DISPLAYPOWER")
+
+	WIIIUI_SetScript(resourceEventFrame, "OnEvent", function(self, currentEvent, unit)
+		if(unit and unit ~= "player")then
+			return
+		end
+
+		UpdatePaintedPlayerResources()
+	end)
+end
+
+function ApplyOnDragFunction()
+	if MiniMapBattlefieldFrame then
+		MiniMapBattlefieldFrame:RegisterForDrag("LeftButton")
+
+		if WIIIUI_SetMovable then
+			WIIIUI_SetMovable(MiniMapBattlefieldFrame, true)
+		else
+			MiniMapBattlefieldFrame:SetMovable(true)
+		end
+
+		local function onStart()
+			if MiniMapBattlefieldFrame.StartMoving then
+				MiniMapBattlefieldFrame:StartMoving()
+			end
+		end
+
+		local function onStop()
+			if MiniMapBattlefieldFrame.StopMovingOrSizing then
+				MiniMapBattlefieldFrame:StopMovingOrSizing()
+			end
+
+			MiniMapBattlefieldFrame:SetUserPlaced(true)
+
+			local _, _, _, x, y = MiniMapBattlefieldFrame:GetPoint()
+			wc3UI_Options.MiniMapBattlefieldFrameX = x
+			wc3UI_Options.MiniMapBattlefieldFrameY = y
+		end
+
+		if WIIIUI_SetScript then
+			WIIIUI_SetScript(MiniMapBattlefieldFrame, "OnDragStart", onStart)
+			WIIIUI_SetScript(MiniMapBattlefieldFrame, "OnDragStop", onStop)
+		else
+			MiniMapBattlefieldFrame:SetScript("OnDragStart", onStart)
+			MiniMapBattlefieldFrame:SetScript("OnDragStop", onStop)
+		end
+	end
+
+	if(WIIIUI_inventorySlots and not WIIIUI_inventorySlots.WIIIUIInventorySlotsDragHooked)then
+		local dragStartCursorX, dragStartCursorY
+		local dragStartOffsetX, dragStartOffsetY
+
+		local function stopInventorySlotsDrag()
+			if WIIIUI_SetScript then
+				WIIIUI_SetScript(WIIIUI_inventorySlots, "OnUpdate", nil)
+			else
+				WIIIUI_inventorySlots:SetScript("OnUpdate", nil)
+			end
+
+			if(AlignInventorySlots)then
+				AlignInventorySlots()
+			end
+		end
+
+		local function updateInventorySlotsDrag()
+			local cursorX, cursorY, scale
+
+			if (InCombatLockdown and InCombatLockdown()) or (IsAltKeyDown and not IsAltKeyDown()) or (IsMouseButtonDown and not IsMouseButtonDown("RightButton")) then
+				stopInventorySlotsDrag()
+				return
+			end
+
+			if not GetCursorPosition then
+				return
+			end
+
+			scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+			cursorX, cursorY = GetCursorPosition()
+			cursorX = cursorX / scale
+			cursorY = cursorY / scale
+
+			wc3UI_Options.inventorySlotsOffsetX = dragStartOffsetX + (cursorX - dragStartCursorX)
+			wc3UI_Options.inventorySlotsOffsetY = dragStartOffsetY + (cursorY - dragStartCursorY)
+
+			if(AlignInventorySlots)then
+				AlignInventorySlots()
+			end
+		end
+
+		local function startInventorySlotsDrag(_, button)
+			local cursorX, cursorY, scale
+
+			if button ~= "RightButton" or (InCombatLockdown and InCombatLockdown()) or (IsAltKeyDown and not IsAltKeyDown()) then
+				return
+			end
+
+			wc3UI_Options = wc3UI_Options or {}
+			scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+			cursorX, cursorY = GetCursorPosition()
+			dragStartCursorX = cursorX / scale
+			dragStartCursorY = cursorY / scale
+			dragStartOffsetX = tonumber(wc3UI_Options.inventorySlotsOffsetX) or 0
+			dragStartOffsetY = tonumber(wc3UI_Options.inventorySlotsOffsetY) or 0
+
+			if WIIIUI_SetScript then
+				WIIIUI_SetScript(WIIIUI_inventorySlots, "OnUpdate", updateInventorySlotsDrag)
+			else
+				WIIIUI_inventorySlots:SetScript("OnUpdate", updateInventorySlotsDrag)
+			end
+		end
+
+		for inventoryNumber = 1, 6, 1 do
+			local inventoryActionSlot = _G['ActionButton_CustomInventory_'..inventoryNumber]
+			if inventoryActionSlot and not inventoryActionSlot.WIIIUIInventorySlotsDragHooked then
+				WIIIUI_HookScript(inventoryActionSlot, "OnMouseDown", startInventorySlotsDrag)
+				WIIIUI_HookScript(inventoryActionSlot, "OnHide", stopInventorySlotsDrag)
+				inventoryActionSlot.WIIIUIInventorySlotsDragHooked = true
+			end
+		end
+
+		WIIIUI_inventorySlots.WIIIUIInventorySlotsDragHooked = true
+	end
+
+	if not WIIIUI_MinimapActionSlotsDragHooked then
+		local dragStartCursorX, dragStartCursorY
+		local dragStartOffsetX, dragStartOffsetY
+
+		local function refreshMinimapActionSlots()
+			Minimap_ActionButtons(1)
+			Minimap_ActionButtons(2)
+			Minimap_ActionButtons(3)
+		end
+
+		local function stopMinimapActionSlotsDrag()
+			if WIIIUI_DragFrame_MinimapActionSlots then
+				if WIIIUI_SetScript then
+					WIIIUI_SetScript(WIIIUI_DragFrame_MinimapActionSlots, "OnUpdate", nil)
+				else
+					WIIIUI_DragFrame_MinimapActionSlots:SetScript("OnUpdate", nil)
+				end
+			end
+
+			refreshMinimapActionSlots()
+		end
+
+		local function updateMinimapActionSlotsDrag()
+			local cursorX, cursorY, scale
+
+			if (InCombatLockdown and InCombatLockdown()) or (IsAltKeyDown and not IsAltKeyDown()) or (IsMouseButtonDown and not IsMouseButtonDown("RightButton")) then
+				stopMinimapActionSlotsDrag()
+				return
+			end
+
+			if not GetCursorPosition then
+				return
+			end
+
+			scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+			cursorX, cursorY = GetCursorPosition()
+			cursorX = cursorX / scale
+			cursorY = cursorY / scale
+
+			wc3UI_Options.minimapActionSlotsOffsetX = dragStartOffsetX + (cursorX - dragStartCursorX)
+			wc3UI_Options.minimapActionSlotsOffsetY = dragStartOffsetY + (cursorY - dragStartCursorY)
+
+			refreshMinimapActionSlots()
+		end
+
+		local function startMinimapActionSlotsDrag(_, button)
+			local cursorX, cursorY, scale
+
+			if button ~= "RightButton" or (InCombatLockdown and InCombatLockdown()) or (IsAltKeyDown and not IsAltKeyDown()) then
+				return
+			end
+
+			wc3UI_Options = wc3UI_Options or {}
+			scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+			cursorX, cursorY = GetCursorPosition()
+			dragStartCursorX = cursorX / scale
+			dragStartCursorY = cursorY / scale
+			dragStartOffsetX = tonumber(wc3UI_Options.minimapActionSlotsOffsetX) or 0
+			dragStartOffsetY = tonumber(wc3UI_Options.minimapActionSlotsOffsetY) or 0
+
+			if not WIIIUI_DragFrame_MinimapActionSlots then
+				WIIIUI_DragFrame_MinimapActionSlots = CreateFrame("Frame", "WIIIUI_DragFrame_MinimapActionSlots", UIParent)
+			end
+
+			if WIIIUI_SetScript then
+				WIIIUI_SetScript(WIIIUI_DragFrame_MinimapActionSlots, "OnUpdate", updateMinimapActionSlotsDrag)
+			else
+				WIIIUI_DragFrame_MinimapActionSlots:SetScript("OnUpdate", updateMinimapActionSlotsDrag)
+			end
+		end
+
+		for minimapActionNumber = 1, 3, 1 do
+			local minimapActionSlot = _G['ActionButton_Custom'..minimapActionNumber]
+			if minimapActionSlot and not minimapActionSlot.WIIIUIMinimapActionSlotsDragHooked then
+				WIIIUI_HookScript(minimapActionSlot, "OnMouseDown", startMinimapActionSlotsDrag)
+				WIIIUI_HookScript(minimapActionSlot, "OnHide", stopMinimapActionSlotsDrag)
+				minimapActionSlot.WIIIUIMinimapActionSlotsDragHooked = true
+			end
+		end
+
+		WIIIUI_MinimapActionSlotsDragHooked = true
+	end
+end
+
+function PlaceMiniMapBattleFrame()
+	if not MiniMapBattlefieldFrame then
+		return
+	end
+
+	if wc3UI_Options and wc3UI_Options.MiniMapBattlefieldFrameX ~= nil then
+		local x = wc3UI_Options.MiniMapBattlefieldFrameX
+		local y = wc3UI_Options.MiniMapBattlefieldFrameY
+
+		MiniMapBattlefieldFrame:ClearAllPoints()
+		MiniMapBattlefieldFrame:SetPoint("BOTTOMLEFT", UIParent, "TOPLEFT", x, y - 33)
+	end
+
+	MiniMapBattlefieldFrame:SetFrameStrata("HIGH")
+end
+
+function PutHearthstoneInActionBar()
+	local actionBarID = 115
+	if HasAction and HasAction(actionBarID) then
+		return
+	end
+
+	for bag = 0, 4 do
+		local numberOfSlots = GetContainerNumSlots and GetContainerNumSlots(bag) or 0
+
+		for inventorySlot = 1, numberOfSlots do
+			local itemLink = GetContainerItemLink and GetContainerItemLink(bag, inventorySlot)
+			if itemLink then
+				local itemName = GetItemInfo(itemLink)
+				if itemName == "Hearthstone" then
+					if PickupContainerItem then
+						PickupContainerItem(bag, inventorySlot)
+					end
+					if PlaceAction then
+						PlaceAction(actionBarID)
+					end
+					return
+				end
+			end
+		end
+	end
+end
+
+function HideMinimapActionButtonFrame(number)
+
+	local actionButtonFrameNormalTexture = _G['ActionButton_Custom'..number..'NormalTexture']
+	actionButtonFrameNormalTexture:SetTexture("")
+	actionButtonFrameNormalTexture:SetWidth(-1)
+	actionButtonFrameNormalTexture:SetHeight(-1)
+
+end
+
+function Minimap_ActionButtons(number)
+	
+	local hsCD_Center, hsMain_Center, offsetPixels
+	local customActionButton, ActionButton_CustomCooldown, actionButtonNormalTexture
+	local actionButtonIcon, zoomInPixels
+	local anchorX, anchorY
+	local actionSlotsOffsetX, actionSlotsOffsetY
+
+
+	local resizeIcon = 0 -- width and height
+	local addWidth = 0 -- add width alignment
+	local addHeight = 0	-- add heigh alignment
+
+	customActionButton = _G['ActionButton_Custom'..number]
+	ActionButton_CustomCooldown = _G['ActionButton_Custom'..number..'Cooldown']
+	if(not customActionButton or not ActionButton_CustomCooldown or not Minimap)then
+		return
+	end
+
+	if(wc3UI_Options.theme == "orc")then
+
+		resizeIcon = 3
+		addWidth = 2
+		addHeight = 1
+	elseif(wc3UI_Options.theme == "human")then
+
+		resizeIcon = 4
+		addWidth = 2
+		addHeight = 2
+
+	elseif(wc3UI_Options.theme == "undead")then
+		resizeIcon = 4
+		addWidth = 2
+		addHeight = 2
+
+	elseif(wc3UI_Options.theme == "nightelf")then
+		resizeIcon = 4
+		addWidth = 2
+		addHeight = 2
+	end
+
+	anchorX = (Minimap:GetRight() or 0) + wc3UI_Options.uiScale*0.01851 + addWidth
+	anchorY = (Minimap:GetBottom() or 0) + wc3UI_Options.uiScale*0.455555 - ((number-1) * (wc3UI_Options.uiScale*0.08518)) - (floor(number*0.34)) + addHeight
+	actionSlotsOffsetX = tonumber(wc3UI_Options.minimapActionSlotsOffsetX) or 0
+	actionSlotsOffsetY = tonumber(wc3UI_Options.minimapActionSlotsOffsetY) or 0
+
+	customActionButton:ClearAllPoints()
+	customActionButton:SetWidth(wc3UI_Options.uiScale*0.08518 - resizeIcon)
+	customActionButton:SetHeight(wc3UI_Options.uiScale*0.08518 - resizeIcon)
+	customActionButton:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", anchorX + actionSlotsOffsetX, anchorY + actionSlotsOffsetY)
+	WIIIUI_SetBackdrop(customActionButton, {
+		bgFile = "",
+		edgeFile = ""
+	})
+
+	ActionButton_CustomCooldown:SetAllPoints()
+	WIIIUI_SetBackdrop(ActionButton_CustomCooldown, nil)
+
+	-- We calculate to put the cooldown frame on the center position of customActionButton
+	if ActionButton_CustomCooldown.SetPosition then
+		hsCD_Center = ActionButton_CustomCooldown:GetWidth()/2
+		hsMain_Center = customActionButton:GetWidth()/2
+		offsetPixels = (hsCD_Center - hsMain_Center) / GetScreenWidth()
+		ActionButton_CustomCooldown:SetPosition( -offsetPixels, -offsetPixels, 0 )
+	end
+
+	-- Normal texture 
+	actionButtonNormalTexture = _G['ActionButton_Custom'..number..'NormalTexture']
+	
+	-- Hide icon frames
+	if(true) then
+		actionButtonNormalTexture:SetWidth(-1)
+		actionButtonNormalTexture:SetHeight(-1)
+		--Zoom in
+		actionButtonIcon = _G['ActionButton_Custom'..number..'Icon']
+		zoomInPixels = wc3UI_Options.uiScale*0.01851
+		zoomInPixels = (zoomInPixels/actionButtonIcon:GetWidth())
+
+		actionButtonIcon:SetTexCoord(zoomInPixels, 1-zoomInPixels, zoomInPixels, 1-zoomInPixels);
+	end
+
+	ActionButton_Custom1NormalTexture:Hide()
+	HideMinimapActionButtonFrame(number)
+end
+
+function CheckIfInForm()
+
+	local icon, name, active, castable
+	local foundShapeshift
+	local iconWeapon, iconArmor, iconName
+
+	if(UnitClass("player") == "Druid") then		
+
+		for counter = 1, 10, 1 do
+			icon, name, active, castable = GetShapeshiftFormInfo(counter);
+			if(name == nil)then
+				return false
+			end
+
+			foundShapeshift = false
+			if(active)then
+				if(name == "Bear Form")then
+					foundShapeshift = true
+					iconWeapon = "Interface\\Icons\\INV_Misc_MonsterClaw_04"
+					iconArmor = "Interface\\Icons\\Ability_Racial_BearForm"
+
+				elseif(name == "Dire Bear Form")then
+					foundShapeshift = true
+					iconWeapon = "Interface\\AddOns\\WIIIUI\\art\\other\\direbear_claw"
+					iconArmor = "Interface\\Icons\\Ability_Racial_BearForm"
+					
+				elseif(name == "Cat Form") then
+					foundShapeshift = true
+					iconWeapon = "Interface\\Icons\\Ability_Druid_Rake"
+					iconArmor = "Interface\\Icons\\Ability_Druid_CatForm"
+
+				elseif(name == "Aquatic Form") then
+					foundShapeshift = true
+					iconWeapon = "Interface\\Icons\\ABILITY_SEAL"
+					iconArmor = "Interface\\Icons\\Ability_Druid_AquaticForm"
+
+				elseif(name == "Travel Form") then
+					foundShapeshift = true
+					iconWeapon = "Interface\\Icons\\Spell_Shadow_VampiricAura"
+					iconArmor = "Interface\\Icons\\Ability_Druid_TravelForm"
+
+				elseif(name == "Moonkin Form") then
+					foundShapeshift = true
+					SetWeaponIcon()
+					SetArmorIcon()
+					--iconArmor = "Interface\\Icons\\Ability_Druid_ImprovedMoonkinForm"
+					--SetArmorIcon(iconArmor)
+					return true
+				end
+
+				if(foundShapeshift) then
+					SetWeaponIcon(iconWeapon)
+					SetArmorIcon(iconArmor)
+
+					return true
+				end
+			end
+		end
+	end
+
+	if(UnitClass("player") == "Shaman") then
+
+		-- check if ghost wolf buff is up
+		for counter = 1, 40, 1 do
+			foundShapeshift = false
+
+			iconName = UnitBuff("player", counter)
+			if(iconName == nil)then
+				return false
+			end
+
+			if(iconName == "Interface\\Icons\\Spell_Nature_SpiritWolf")then
+				iconWeapon = "Interface\\Icons\\Ability_Hunter_Pet_Wolf"
+				iconArmor = "Interface\\Icons\\Spell_Nature_SpiritWolf"
+				SetWeaponIcon(iconWeapon)
+				SetArmorIcon(iconArmor)
+				foundShapeshift = true
+				return true
+			end
+		end
+	end
+end
+
+function SetWeaponIcon(custom)
+
+	local icon
+
+	if(custom and weaponIconSelected == 16)then
+		icon = custom
+	else
+		if(weaponIconSelected == nil)then
+			icon = GetInventoryItemTexture("player", 16)
+		else
+			if(weaponIconSelected == "none")then
+				weaponMainFrame:Hide()
+			else
+				weaponMainFrame:Show()
+				if(weaponIconSelected == 98 or weaponIconSelected == 99)then
+
+					if(weaponIconSelected == 98)then
+						icon = "Interface\\Icons\\Spell_Holy_Heal"
+					elseif(weaponIconSelected == 99)then
+						icon = "Interface\\Icons\\INV_Staff_07"
+					end
+
+				else
+					icon = GetInventoryItemTexture("player", weaponIconSelected)
+				end
+			end
+		end
+	end
+
+	WIIIUI_SetBackdrop(weaponIcon, {
+		bgFile = (icon or "Interface\\AddOns\\WIIIUI\\art\\other\\fist" )
+	})
+	if(icon == nil)then
+		if( weaponIconSelected == 17 or  weaponIconSelected == 18 or weaponIconSelected == 0)then
+			weaponNumbersText:SetText( "N/A" )
+		end
+	else
+		
+		if(weaponIconSelected == 0) then
+			
+		end
+	end
+end
+
+function SetArmorIcon(custom)
+
+	local icon
+
+	if(custom)then
+		icon = custom
+	else
+		icon = GetInventoryItemTexture("player", 5)
+	end
+	WIIIUI_SetBackdrop(armorIcon, {
+		bgFile = (icon or "Interface/Icons/INV_Misc_Cape_10" )
+	})
+end
+
+function CreatePlayerPortrait()
+	if (_G['CustomPlayerModelPortrait']) then
+		-- already created.
+	else
+		PortraitCustom = CreateFrame("PlayerModel", "CustomPlayerModelPortrait", leftFrame)
+	end
+end
+
+
+function ResetPowerBarColor()
+	UpdatePaintedPlayerResources()
+end
+
+function LowHPWarning()
+
+	local healthPercent
+	local evenStarted = false
+	local fullRedTime
+	local blackToRed
+	local number
+
+	if( not _G['WIIIUI_lowHPEvent'] ) then
+		lowHPEvent = CreateFrame("Frame", "WIIIUI_lowHPEvent", UIParent, nil)
+	end
+	
+	lowHPEvent:RegisterEvent("UNIT_HEALTH");
+	lowHPEvent:RegisterEvent("UNIT_MAXHEALTH");
+	lowHPEvent:RegisterEvent("PLAYER_DEAD");
+	WIIIUI_SetScript(lowHPEvent, "OnEvent", function()	
+
+		if(event == "PLAYER_DEAD")then
+			WIIIUI_SetScript(lowHPEvent, "OnUpdate", nil)
+		end
+
+		if(arg1 == "player")then
+
+			healthPercent = UnitHealth("player") / UnitHealthMax("player");	
+			if(healthPercent <= (wc3UI_Options.hpWarning / 100))then
+
+				fullRedTime = 1
+				blackToRed = true
+				if(not evenStarted)then
+			
+					--if(not wc3UI_Options.EnableCustomize)then
+					PortraitBackground:SetTexture("Interface\\AddOns\\WIIIUI\\art\\other\\white_background")
+					--end
+
+					evenStarted = true 
+					number = 0
+
+
+					WIIIUI_SetScript(lowHPEvent, "OnUpdate", function()
+						if(blackToRed)then
+							number = number + (arg1 / fullRedTime)
+							PortraitBackground:SetVertexColor(number,0,0,1)
+							if(number >= 1)then
+								blackToRed = false
+							end
+						else
+							number = number - (arg1 / fullRedTime)
+							PortraitBackground:SetVertexColor(number,0,0,1)
+							if(number <= 0)then
+								blackToRed = true
+							end
+						end
+			
+					end)
+				end
+			else
+				evenStarted = false
+				WIIIUI_SetScript(lowHPEvent, "OnUpdate", nil)
+				PortraitBackground:SetTexture("Interface\\AddOns\\WIIIUI\\art\\other\\black_background")
+				--if(not wc3UI_Options.EnableCustomize)then
+					--PortraitBackground:SetTexture("Interface\\AddOns\\WIIIUI\\art\\other\\black_background")
+				--else
+				--	PortraitBackground:SetVertexColor(1,1,1,1)
+				--end
+			end
+		end
+
+	end)
+end
+
+function VisibilityChatArrows()
+
+	ChatFrameMenuButton:SetFrameStrata("HIGH")
+	ChatFrameMenuButton:SetFrameLevel(505)
+
+	if(wc3UI_Options.HideChatArrows)then
+		ChatFrameMenuButton:Hide()
+		ChatFrameMenuButton.Show = function() end
+
+		for i=1, 20, 1 do
+
+			local chatFrameDown = _G['ChatFrame'..i..'DownButton']
+			local chatFrameUp = _G['ChatFrame'..i..'UpButton']
+			local chatFrameBottom = _G['ChatFrame'..i..'BottomButton']
+
+			if(chatFrameDown ~= nil)then
+				chatFrameDown:Hide()
+				chatFrameUp:Hide()
+				chatFrameBottom:Hide()
+				
+				chatFrameDown.Show = function() end
+				chatFrameUp.Show = function() end
+				chatFrameBottom.Show = function() end
+			else
+				break;
+			end
+		end
+	end
+end
+
+function HPBarDamageGradiant()
+	RegisterPaintedPlayerResourceEvents()
+	UpdatePaintedPlayerResources()
+end
+
+function SwitchMainActionBarEvent()
+	if WIIIUI_UseBlizzardEditModeHUD and WIIIUI_UseBlizzardEditModeHUD() then
+		RestoreManagedActionBarState()
+		return
+	end
+
+	local bonusActionBar = _G['BonusActionBarFrame']
+
+	if not bonusActionBar then
+		SetMainActionBarState(true)
+		return
+	end
+
+	SetMainActionBarState(not bonusActionBar:IsVisible())
+
+	WIIIUI_SetScript(bonusActionBar, "OnShow", function()
+		SetMainActionBarState(false)
+	end)
+	WIIIUI_SetScript(bonusActionBar, "OnHide", function()
+		SetMainActionBarState(true)
+	end)
+end
+
+function MapActionBarFix()
+	if WIIIUI_UseBlizzardEditModeHUD and WIIIUI_UseBlizzardEditModeHUD() then
+		RestoreManagedActionBarState()
+		return
+	end
+
+	local bonusActionBar = _G['BonusActionBarFrame']
+	SetMainActionBarState(not (bonusActionBar and bonusActionBar:IsVisible()))
 end
 
 function ModifyPlayerPortrait()
@@ -279,47 +1159,9 @@ function UIHideFix()
 end
 
 function AlignHealthMana()
-	local healthBar = _G['PlayerFrameHealthBar']
-	local powerBar = _G['PlayerFrameManaBar']
-	local useBlizzardEditModeHUD = WIIIUI_UseBlizzardEditModeHUD and WIIIUI_UseBlizzardEditModeHUD()
+	local healthBar, powerBar = EnsurePaintedPlayerResourceBars()
 
-	if(not healthBar or not powerBar or not leftFrame)then
-		return
-	end
-
-	if(useBlizzardEditModeHUD)then
-		if(WIIIUI_HealthText and WIIIUI_HealthText.Show)then
-			WIIIUI_HealthText:Show()
-		end
-		if(WIIIUI_PowerText and WIIIUI_PowerText.Show)then
-			WIIIUI_PowerText:Show()
-		end
-
-		barTextFrame:SetFrameLevel(5)
-		barTextFrame:SetFrameStrata("LOW")
-
-		WIIIUI_HealthText:ClearAllPoints()
-		WIIIUI_HealthText:SetPoint("CENTER", minimapFrame, "BOTTOMRIGHT", 0, wc3UI_Options.uiScale*0.085)
-		WIIIUI_HealthText:SetFont("Interface\\AddOns\\WIIIUI\\art\\other\\fonts\\blq55.TTF", 10, "")
-		WIIIUI_HealthText:SetText(FormatPlayerHealthText());
-
-		WIIIUI_PowerText:ClearAllPoints()
-		WIIIUI_PowerText:SetPoint("CENTER", minimapFrame, "BOTTOMRIGHT", 0, wc3UI_Options.uiScale*0.03)
-		WIIIUI_PowerText:SetFont("Interface\\AddOns\\WIIIUI\\art\\other\\fonts\\blq55.TTF", 9, "")
-		WIIIUI_PowerText:SetText(FormatPlayerPowerText());
-
-			WIIIUI_SetScript(leftFrame, "OnEvent", function()
-
-			if(arg1 == "player")then
-				WIIIUI_HealthText:SetText(FormatPlayerHealthText());
-				WIIIUI_PowerText:SetText(FormatPlayerPowerText());
-			end
-		end)
-		leftFrame:RegisterEvent("UNIT_HEALTH");
-		leftFrame:RegisterEvent("UNIT_MAXHEALTH");
-		leftFrame:RegisterEvent("UNIT_POWER_UPDATE");
-		leftFrame:RegisterEvent("UNIT_MAXPOWER");
-		leftFrame:RegisterEvent("UNIT_DISPLAYPOWER");
+	if(not healthBar or not powerBar or not minimapFrame or not barTextFrame)then
 		return
 	end
 
@@ -330,26 +1172,23 @@ function AlignHealthMana()
 		WIIIUI_PowerText:Show()
 	end
 
-		WIIIUI_SetParent(healthBar, UIParent)
-		WIIIUI_SetParent(powerBar, UIParent)
-
-	healthBar:ClearAllPoints()
-	healthBar:SetPoint("BOTTOMLEFT", minimapFrame, "BOTTOMRIGHT", wc3UI_Options.uiScale*-0.147, wc3UI_Options.uiScale*0.07)
-	healthBar:SetFrameStrata("LOW")
-	healthBar:SetFrameLevel(2)
-	healthBar:SetWidth(wc3UI_Options.uiScale*0.27)
-	healthBar:SetHeight(wc3UI_Options.uiScale*0.03)
-	
 	barTextFrame:SetFrameLevel(5)
 	barTextFrame:SetFrameStrata("LOW")
+
+	healthBar:ClearAllPoints()
+	healthBar:SetPoint("BOTTOMLEFT", minimapFrame, "BOTTOMRIGHT", wc3UI_Options.uiScale*-0.147, wc3UI_Options.uiScale*0.072)
+	healthBar:SetFrameStrata("LOW")
+	healthBar:SetFrameLevel(3)
+	healthBar:SetWidth(wc3UI_Options.uiScale*0.27)
+	healthBar:SetHeight(wc3UI_Options.uiScale*0.03)
 
 	WIIIUI_HealthText:ClearAllPoints()
 	WIIIUI_HealthText:SetPoint("CENTER", healthBar, 0, 0)
 	WIIIUI_HealthText:SetFont("Interface\\AddOns\\WIIIUI\\art\\other\\fonts\\blq55.TTF", 10, "")
-	WIIIUI_HealthText:SetText(FormatPlayerHealthText());
+	WIIIUI_HealthText:SetText(FormatPlayerHealthText())
 		
 	powerBar:ClearAllPoints()
-	powerBar:SetPoint("BOTTOMLEFT", minimapFrame, "BOTTOMRIGHT", wc3UI_Options.uiScale*-0.147, wc3UI_Options.uiScale*0.02)
+	powerBar:SetPoint("BOTTOMLEFT", minimapFrame, "BOTTOMRIGHT", wc3UI_Options.uiScale*-0.147, wc3UI_Options.uiScale*0.022)
 	powerBar:SetFrameStrata("LOW")
 	powerBar:SetFrameLevel(4)
 	powerBar:SetWidth(wc3UI_Options.uiScale*0.27)
@@ -358,22 +1197,12 @@ function AlignHealthMana()
 	WIIIUI_PowerText:ClearAllPoints()
 	WIIIUI_PowerText:SetPoint("CENTER", powerBar, 0, 0)
 	WIIIUI_PowerText:SetFont("Interface\\AddOns\\WIIIUI\\art\\other\\fonts\\blq55.TTF", 9, "")
-	WIIIUI_PowerText:SetText(FormatPlayerPowerText());
-	
-		WIIIUI_SetScript(leftFrame, "OnEvent", function()
+	WIIIUI_PowerText:SetText(FormatPlayerPowerText())
 
-		if(arg1 == "player")then
-			WIIIUI_HealthText:SetText(FormatPlayerHealthText());
-			WIIIUI_PowerText:SetText(FormatPlayerPowerText());
-		end
-	end)
-	leftFrame:RegisterEvent("UNIT_HEALTH");
-	leftFrame:RegisterEvent("UNIT_MAXHEALTH");
-	leftFrame:RegisterEvent("UNIT_POWER_UPDATE");
-	leftFrame:RegisterEvent("UNIT_MAXPOWER");
-	leftFrame:RegisterEvent("UNIT_DISPLAYPOWER");
+	RegisterPaintedPlayerResourceEvents()
+	UpdatePaintedPlayerResources()
 
-	powerBar:Hide()
+	healthBar:Show()
 	powerBar:Show()
 
 end
@@ -393,6 +1222,8 @@ function CombatTextPortrait()
 		if(PortraitCustom and PortraitCustom.Show)then
 			PortraitCustom:Show()
 		end
+		SuppressBasePlayerFrameArt()
+		HidePlayerFrameIconArtifacts()
 		return
 	end
 
@@ -422,28 +1253,7 @@ function CombatTextPortrait()
 	PlayerFrame:SetWidth(wc3UI_Options.uiScale*0.44230769)
 	PlayerFrame:SetFrameStrata("LOW")
 	PlayerFrame:SetFrameLevel(500)
-	if(PlayerFrame.SetBackdrop)then
-		WIIIUI_SetBackdrop(PlayerFrame, nil)
-	end
-	SetTextureIfPresent(PlayerFrameBackground, "")
-	if(PlayerFrameGroupIndicator and PlayerFrameGroupIndicator.SetAlpha)then
-		PlayerFrameGroupIndicator:SetAlpha(0)
-	end
-	if(PlayerAttackBackground and PlayerAttackBackground.SetAlpha)then
-		PlayerAttackBackground:SetAlpha(0)
-	end
-	SetTextureIfPresent(PlayerPortrait, "")
-	HideFrameIfPresent(PlayerPortrait)
-	SetTextureIfPresent(PlayerFrameTexture, "")
-	SetTextureIfPresent(PlayerStatusTexture, "")
-	if(PlayerFrameManaBarText and PlayerFrameManaBarText.SetPoint)then
-		PlayerFrameManaBarText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, -300)
-	end
-	if(PlayerFrameHealthBarText and PlayerFrameHealthBarText.SetPoint)then
-		PlayerFrameHealthBarText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, -300)
-	end
-	HideFrameIfPresent(PlayerName)
-	HideFrameIfPresent(PlayerLevelText)
+	SuppressBasePlayerFrameArt()
 end
 
 function AlignXPBar()
@@ -483,9 +1293,7 @@ function AlignXPBar()
 	end
 	xpProgBar:SetVertexColor(0.5, 0, 0.5, 1)
 
-	local defaultExpBar = MainMenuExpBar or MainMenuBarExpBar
-	HideFrameIfPresent(defaultExpBar)
-	HideFrameIfPresent(MainMenuBarMaxLevelBar)
+	HideOldXPBarArtifacts()
 	
 	WIIIUI_SetScript(xpBarMainFrame, 'OnEvent', function()
 		if(UnitXP("player") == 0) then
@@ -497,16 +1305,16 @@ function AlignXPBar()
 			xpProgBar:SetWidth( xpProgBarMax * ( UnitXP("player")/UnitXPMax("player") ) )
 		end
 		xpCurrLevel:SetText("Level "..UnitLevel("player").." "..UnitClass("player"))
+		HideOldXPBarArtifacts()
 
 		if(event == "PLAYER_LEVEL_UP")then
 
-			HideFrameIfPresent(defaultExpBar)
-			HideFrameIfPresent(MainMenuBarMaxLevelBar)
+			HideOldXPBarArtifacts()
 			
 			xpTime = 0
 				WIIIUI_SetScript(xpBarMainFrame, 'OnUpdate', function()
 
-				HideFrameIfPresent(ExhaustionTick)
+				HideOldXPBarArtifacts()
 
 				if(wc3UI_Options.hideMicroButtons)then
 					TalentMicroButton:Hide()
@@ -936,8 +1744,6 @@ function HideMainMenuBarComponents()
 		return
 	end
 
-	local defaultExpBar = MainMenuExpBar or MainMenuBarExpBar
-
 	HideFrameIfPresent(MainMenuBarOverlayFrame)
 	SetScriptIfPresent(MainMenuBarOverlayFrame, "OnLoad", nil)
 	
@@ -952,26 +1758,8 @@ function HideMainMenuBarComponents()
 	HideFrameIfPresent(MainMenuBarRightEndCap)
 	HideFrameIfPresent(MainMenuBarPageNumber)
 
-	HideFrameIfPresent(defaultExpBar)
-	HideFrameIfPresent(MainMenuBarMaxLevelBar)
-	SetScriptIfPresent(MainMenuBarMaxLevelBar, "OnShow", function()
-		HideFrameIfPresent(MainMenuBarMaxLevelBar)
-	end)
-	HideFrameIfPresent(ExhaustionTick)
-
-	SetScriptIfPresent(ExhaustionTick, "OnShow", function()
-		HideFrameIfPresent(ExhaustionTick)
-	end)
-
-	SetTextureIfPresent(MainMenuXPBarTexture0, '')
-	SetTextureIfPresent(MainMenuXPBarTexture1, '')
-	SetTextureIfPresent(MainMenuXPBarTexture2, '')
-	SetTextureIfPresent(MainMenuXPBarTexture3, '')
+	HideOldXPBarArtifacts()
 	--MainMenuBarArtFrame:Hide()
-
-	SetScriptIfPresent(defaultExpBar, "OnShow", function()
-		HideFrameIfPresent(defaultExpBar)
-	end)
 
 	HideFrameIfPresent(ActionBarUpButton)
 	HideFrameIfPresent(ActionBarDownButton)
@@ -1290,6 +2078,7 @@ end
 
 function AlignInventorySlots()
 	local anchorLeft, anchorBottom, parentScale
+	local inventorySlotsOffsetX, inventorySlotsOffsetY
 
 	if not WIIIUI_inventorySlots or (InCombatLockdown and InCombatLockdown()) then
 		return
@@ -1305,14 +2094,16 @@ function AlignInventorySlots()
 		return
 	end
 
+	inventorySlotsOffsetX = tonumber(wc3UI_Options.inventorySlotsOffsetX) or 0
+	inventorySlotsOffsetY = tonumber(wc3UI_Options.inventorySlotsOffsetY) or 0
 	parentScale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
 	WIIIUI_inventorySlots:ClearAllPoints()
 	WIIIUI_inventorySlots:SetPoint(
 		"BOTTOMLEFT",
 		UIParent,
 		"BOTTOMLEFT",
-		(anchorLeft / parentScale) + wc3UI_Options.uiScale*0.02,
-		(anchorBottom / parentScale) + wc3UI_Options.uiScale*0.016
+		(anchorLeft / parentScale) + wc3UI_Options.uiScale*0.02 + inventorySlotsOffsetX,
+		(anchorBottom / parentScale) + wc3UI_Options.uiScale*0.016 + inventorySlotsOffsetY
 	)
 end
 
@@ -1326,7 +2117,7 @@ function InventorySlots()
 	for inventoryNumber = 1, 6, 1 do
 
 		inventoryActionSlot = _G['ActionButton_CustomInventory_'..inventoryNumber]
-		inventoryActionSlot:SetWidth(wc3UI_Options.uiScale*0.1185185) -- 30,81481
+		inventoryActionSlot:SetWidth(wc3UI_Options.uiScale*0.1185185)
 		inventoryActionSlot:SetHeight(wc3UI_Options.uiScale*0.1185185)
 		inventoryActionSlot:ClearAllPoints()
 		inventoryActionSlot:SetPoint( 
@@ -1901,6 +2692,10 @@ function AlignShapeshiftButtons()
 end
 
 function AlignPlayerIcons()
+	if WIIIUI_UseBlizzardEditModeHUD and WIIIUI_UseBlizzardEditModeHUD() then
+		HidePlayerFrameIconArtifacts()
+		return
+	end
 	
 	WIIIUI_SetParent(PlayerStatusGlow, UIParent)
 	PlayerStatusGlow:ClearAllPoints()
@@ -1978,6 +2773,36 @@ function MultiBarAxis()
 
 end
 
+local function GetBottomRightTopExtraWidth()
+	if(not wc3UI_Options or not wc3UI_Options.uiScale)then
+		return 0
+	end
+
+	if(wc3UI_Options.theme == "human")then
+		return wc3UI_Options.uiScale * 0.055555
+	elseif(wc3UI_Options.theme == "orc")then
+		return wc3UI_Options.uiScale * 0.044444
+	elseif(wc3UI_Options.theme == "undead")then
+		return wc3UI_Options.uiScale * 0.03
+	end
+
+	return 0
+end
+
+local function GetBottomRightTopAnchorOffset()
+	local extraWidth
+
+	extraWidth = GetBottomRightTopExtraWidth()
+
+	if(wc3UI_Options.theme == "nightelf")then
+		return -wc3UI_Options.uiScale*0.9
+	elseif(wc3UI_Options.theme == "undead")then
+		return (-wc3UI_Options.uiScale*0.75) - extraWidth
+	end
+
+	return (wc3UI_Options.uiScale * -0.725833) - extraWidth
+end
+
 function AlignRightPart()
 
 	local extraX, extraHeight
@@ -1986,7 +2811,18 @@ function AlignRightPart()
 	local alignExtraHorizontal, alignExtraHorizontal2
 	local offsetExtension1
 	local extension2Height
+		local fillerStartX, fillerTopY, fillerSpanWidth, fillerWidth, fillerEndInset
+		local fillerOverlap, fillerCapOverlap
+		local middleFillerWidthOffset, middleFillerWidth, firstFillerWidth
+		local defaultRightPartWidth, extraRightPartWidth, forceExtendedFill, useSingleExtendedFiller, useConfiguredSegmentedFiller
+	local rightPartStretchBonus, rightPartBackgroundBonus, rightPartVisualWidth, rightPartLidWidth
+	local rightPartOffsetX, rightPartOffsetY
+	local bottomRightTopExtraWidth
 
+	rightPartOffsetX = 0
+	rightPartOffsetY = 0
+	bottomRightTopExtraWidth = GetBottomRightTopExtraWidth()
+	rightFrame:ClearAllPoints()
 	rightFrame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 0)
 
 	if( wc3UI_Options.uiScale <= 250)then
@@ -1997,28 +2833,36 @@ function AlignRightPart()
 
 	rightPart_middle:SetWidth(wc3UI_Options.uiScale + (wc3UI_Options.uiScale*0.01851) )
 	rightPart_middle:SetHeight(wc3UI_Options.uiScale)
-	rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 0, -1)
+	rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 0 + rightPartOffsetX, -1 + rightPartOffsetY)
 
 	rightPart_left:SetWidth(wc3UI_Options.uiScale/2)
 	rightPart_left:SetHeight(wc3UI_Options.uiScale)
 	rightPart_left:SetPoint("BOTTOMRIGHT", rightPart_middle,"BOTTOMLEFT", (rightPart_left:GetWidth())/2 + (wc3UI_Options.uiScale * 0.1) - 0, 0)
+	defaultRightPartWidth = GetDefaultRightPartWidth and GetDefaultRightPartWidth(wc3UI_Options.uiScale) or math.floor((wc3UI_Options.uiScale * 2.2) + 0.5)
+	extraRightPartWidth = math.max((wc3UI_Options.rightPartWidth or defaultRightPartWidth) - defaultRightPartWidth, 0)
+	forceExtendedFill = extraRightPartWidth > 0
+		useSingleExtendedFiller = forceExtendedFill and wc3UI_Options.theme ~= "undead"
+		useConfiguredSegmentedFiller = not forceExtendedFill and (wc3UI_Options.theme == "human" or wc3UI_Options.theme == "orc")
+	rightPartStretchBonus = max(16, math.floor((wc3UI_Options.uiScale * 0.075) + 0.5))
+	rightPartBackgroundBonus = max(8, math.floor((wc3UI_Options.uiScale * 0.03) + 0.5))
+	rightPartVisualWidth = (wc3UI_Options.rightPartWidth or defaultRightPartWidth) + rightPartStretchBonus + rightPartBackgroundBonus
+	rightPartLidWidth = wc3UI_Options.uiScale + math.min(extraRightPartWidth * 0.22, wc3UI_Options.uiScale * 0.12) + math.min(rightPartBackgroundBonus * 1.25, wc3UI_Options.uiScale * 0.04)
 	
 	if(wc3UI_Options.theme == "human")then
-		rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 2, -1)
+		rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 2 + rightPartOffsetX, -1 + rightPartOffsetY)
 		rightPart_left:SetPoint("BOTTOMRIGHT", rightPart_middle,"BOTTOMLEFT", (rightPart_left:GetWidth())/2 + (wc3UI_Options.uiScale * 0.1) - 2, 0)
 	elseif(wc3UI_Options.theme == "orc")then
-		rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 1, -1)
+		rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 1 + rightPartOffsetX, -1 + rightPartOffsetY)
 		rightPart_left:SetPoint("BOTTOMRIGHT", rightPart_middle,"BOTTOMLEFT", (rightPart_left:GetWidth())/2 + (wc3UI_Options.uiScale * 0.1) - 1, 0)
 
 	elseif(wc3UI_Options.theme == "undead")then
-		rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 1, -1)
+		rightPart_middle:SetPoint("BOTTOMLEFT", actionSlotGrid_4, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.2479 - 1 + rightPartOffsetX, -1 + rightPartOffsetY)
 		rightPart_left:SetPoint("BOTTOMRIGHT", rightPart_middle,"BOTTOMLEFT", (rightPart_left:GetWidth())/2 + (wc3UI_Options.uiScale * 0.1) - 0, 0)
 	end
 	-- Increase the size of the lower right area (chat area)
 	bottomRight_Top = _G['Wc3_UI_bottom_right_top']
-	bottomRight_Top:SetWidth(wc3UI_Options.uiScale)
+		bottomRight_Top:SetWidth(wc3UI_Options.uiScale + bottomRightTopExtraWidth)
 	bottomRight_Top:SetHeight(wc3UI_Options.uiScale/4)
-	bottomRight_Top:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.7259, (wc3UI_Options.uiScale * 0.5208) + wc3UI_Options.moveChatAreaUp)
 
 	extraHeight = 0
 	if(wc3UI_Options.theme == "human")then
@@ -2030,7 +2874,6 @@ function AlignRightPart()
 	bottomRight_Middle = _G['Wc3_UI_bottom_right_middle']
 	bottomRight_Middle:SetWidth(wc3UI_Options.uiScale/16)
 	bottomRight_Middle:SetHeight( (wc3UI_Options.uiScale - (wc3UI_Options.uiScale*0.5)) + wc3UI_Options.moveChatAreaUp + extraHeight + (wc3UI_Options.uiScale*0.0208333)) 
-	bottomRight_Middle:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.0625, 0)
 	bottomRight_Middle:SetTexCoord(0, 1, 0, 1)
 
 	if(wc3UI_Options.theme == "human")then
@@ -2040,21 +2883,29 @@ function AlignRightPart()
 	bottomRight_Bottom = _G['Wc3_UI_bottom_right_bottom']
 	bottomRight_Bottom:SetWidth(wc3UI_Options.uiScale)
 	bottomRight_Bottom:SetHeight(wc3UI_Options.uiScale/8)
-	bottomRight_Bottom:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.7259, 0)
 
 	shiftWidth = 0
 	if(wc3UI_Options.theme == "undead")then
 		shiftWidth = wc3UI_Options.uiScale * 0.0185185
 	end
 
-	Wc3_UI_right_lid:SetWidth(wc3UI_Options.uiScale)
+	Wc3_UI_right_lid:SetWidth(rightPartLidWidth)
 	Wc3_UI_right_lid:SetHeight(wc3UI_Options.uiScale)
 	Wc3_UI_right_lid:SetPoint("BOTTOMLEFT", rightPart_middle, "BOTTOMLEFT", wc3UI_Options.uiScale*0.2833333333 - shiftWidth, wc3UI_Options.uiScale * -0.3166 + wc3UI_Options.moveChatAreaUp)
 	Wc3_UI_right_lid:SetTexCoord(0,1,0,1)
 
-	WIIIUI_rightpartBackground:SetWidth(wc3UI_Options.rightPartWidth)
+	WIIIUI_rightpartBackground:SetWidth(rightPartVisualWidth)
 	WIIIUI_rightpartBackground:SetHeight(wc3UI_Options.uiScale * 0.5578 + wc3UI_Options.moveChatAreaUp)
 	WIIIUI_rightpartBackground:SetPoint("BOTTOMLEFT", rightPart_left,"BOTTOMRIGHT", 3, 0)
+	rightFrame:SetWidth((rightPart_left:GetWidth() or 0) + (rightPart_middle:GetWidth() or 0) + (WIIIUI_rightpartBackground:GetWidth() or 0) + 16)
+	rightFrame:SetHeight(max((rightPart_middle:GetHeight() or 0), (WIIIUI_rightpartBackground:GetHeight() or 0) + (bottomRight_Top:GetHeight() or 0) + 16))
+
+	bottomRight_Top:ClearAllPoints()
+		bottomRight_Top:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "TOPRIGHT", GetBottomRightTopAnchorOffset(), -wc3UI_Options.uiScale*0.03846153)
+	bottomRight_Middle:ClearAllPoints()
+	bottomRight_Middle:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.0625, 0)
+	bottomRight_Bottom:ClearAllPoints()
+	bottomRight_Bottom:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.725833, 0)
 
 	if(wc3UI_Options.uiScale >= 250 and wc3UI_Options.uiScale <= 259)then
 		alignExtraHorizontal = -3
@@ -2064,15 +2915,51 @@ function AlignRightPart()
 		alignExtraHorizontal = 0
 	end
 
+	fillerStartX = wc3UI_Options.uiScale * 0.03
+	fillerTopY = -wc3UI_Options.uiScale * 0.0375
+	fillerEndInset = wc3UI_Options.uiScale * 0.01
+	fillerEndInset = math.max(0, fillerEndInset - math.floor((rightPartStretchBonus + rightPartBackgroundBonus) * 1.0))
+		fillerOverlap = 0
+		fillerCapOverlap = 0
+		if(useConfiguredSegmentedFiller)then
+			fillerOverlap = max(6, math.floor((wc3UI_Options.uiScale * 0.02) + 0.5))
+		end
+	if(forceExtendedFill)then
+		fillerEndInset = math.max(0, fillerEndInset - (extraRightPartWidth * 0.5))
+			if(wc3UI_Options.theme == "undead")then
+				fillerOverlap = max(2, math.floor((wc3UI_Options.uiScale * 0.0125) + 0.5))
+				fillerCapOverlap = max(4, math.floor((wc3UI_Options.uiScale * 0.02) + 0.5))
+			elseif(wc3UI_Options.theme ~= "nightelf")then
+				fillerCapOverlap = max(6, math.floor((wc3UI_Options.uiScale * 0.028) + 0.5))
+			end
+	end
+		fillerSpanWidth = max(rightPartVisualWidth - fillerStartX - fillerEndInset + fillerCapOverlap, 1)
+		if(useSingleExtendedFiller)then
+			fillerWidth = fillerSpanWidth
+		else
+			fillerWidth = max((fillerSpanWidth + (fillerOverlap * 2)) / 3, 1)
+		end
+		middleFillerWidthOffset = tonumber(wc3UI_Options.middleFillerWidthOffset) or 0
+		if(NormalizeMiddleFillerWidthOffset)then
+			middleFillerWidthOffset = NormalizeMiddleFillerWidthOffset(middleFillerWidthOffset)
+		end
+		middleFillerWidth = max(fillerWidth + middleFillerWidthOffset, 1)
+		firstFillerWidth = fillerWidth
+		if(useSingleExtendedFiller)then
+			firstFillerWidth = middleFillerWidth
+		end
+
 	bottomRightExtensionTop_1 = _G['Wc3_UI_right_right_extendedFillerTop_1']
-	bottomRightExtensionTop_1:SetWidth(wc3UI_Options.uiScale/2)
+		bottomRightExtensionTop_1:SetWidth(firstFillerWidth)
 	bottomRightExtensionTop_1:SetHeight(wc3UI_Options.uiScale/4)
-	bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
+	bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground,"TOPLEFT", fillerStartX, fillerTopY)
 	bottomRightExtensionBottom_1 = _G['Wc3_UI_right_right_extendedFillerBottom_1']
-	bottomRightExtensionBottom_1:SetWidth(wc3UI_Options.uiScale/2)
+		bottomRightExtensionBottom_1:SetWidth(firstFillerWidth)
 	bottomRightExtensionBottom_1:SetHeight(wc3UI_Options.uiScale/16)
-	bottomRightExtensionBottom_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale*-0.03703, 0)
-	if(wc3UI_Options.uiScale >= 269)then
+	bottomRightExtensionBottom_1:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground,"BOTTOMLEFT", fillerStartX, 0)
+		if(forceExtendedFill or useConfiguredSegmentedFiller)then
+		bottomRightExtensionTop_1:Show()
+	elseif(wc3UI_Options.uiScale >= 269)then
 		--bottomRightExtensionTop_1:Hide()
 		if(wc3UI_Options.theme == "human")then
 			bottomRightExtensionTop_1:Hide()
@@ -2084,15 +2971,21 @@ function AlignRightPart()
 	end
 
 	bottomRightExtensionTop_2 = _G['Wc3_UI_right_right_extendedFillerTop_2']
-	bottomRightExtensionTop_2:SetWidth(wc3UI_Options.uiScale/2)
+		bottomRightExtensionTop_2:SetWidth(middleFillerWidth)
 	bottomRightExtensionTop_2:SetHeight(wc3UI_Options.uiScale/4)
-	bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_1,"BOTTOMLEFT", wc3UI_Options.uiScale * 0.2291 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
+			bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionTop_1,"BOTTOMLEFT", firstFillerWidth - fillerOverlap, 0)
 	bottomRightExtensionTop_2:SetTexCoord(0,1,0,1)
 	bottomRightExtensionBottom_2 = _G['Wc3_UI_right_right_extendedFillerBottom_2']
-	bottomRightExtensionBottom_2:SetWidth(wc3UI_Options.uiScale/2)
+		bottomRightExtensionBottom_2:SetWidth(middleFillerWidth)
 	bottomRightExtensionBottom_2:SetHeight(wc3UI_Options.uiScale/16)
-	bottomRightExtensionBottom_2:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_1,"BOTTOMLEFT", wc3UI_Options.uiScale * 0.2768, 0)
-	if(wc3UI_Options.uiScale >= 258)then
+			bottomRightExtensionBottom_2:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_1,"BOTTOMLEFT", firstFillerWidth - fillerOverlap, 0)
+	if(useSingleExtendedFiller)then
+		bottomRightExtensionTop_2:Hide()
+		bottomRightExtensionBottom_2:Hide()
+		elseif(forceExtendedFill or useConfiguredSegmentedFiller)then
+		bottomRightExtensionTop_2:Show()
+		bottomRightExtensionBottom_2:Show()
+	elseif(wc3UI_Options.uiScale >= 258)then
 		bottomRightExtensionTop_2:Hide()
 		bottomRightExtensionBottom_2:Hide()
 	else
@@ -2101,16 +2994,22 @@ function AlignRightPart()
 	end
 
 	bottomRightExtensionTop_3 = _G['Wc3_UI_right_right_extendedFillerTop_3']
-	bottomRightExtensionTop_3:SetWidth(wc3UI_Options.uiScale/2)
+	bottomRightExtensionTop_3:SetWidth(fillerWidth)
 	bottomRightExtensionTop_3:SetHeight(wc3UI_Options.uiScale/4)
-	bottomRightExtensionTop_3:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_2,"BOTTOMLEFT", wc3UI_Options.uiScale * 0.2291 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
+			bottomRightExtensionTop_3:SetPoint("BOTTOMLEFT", bottomRightExtensionTop_2,"BOTTOMLEFT", middleFillerWidth - fillerOverlap, 0)
 	bottomRightExtensionBottom_3 = _G['Wc3_UI_right_right_extendedFillerBottom_3']
-	bottomRightExtensionBottom_3:SetWidth(wc3UI_Options.uiScale/2)
+	bottomRightExtensionBottom_3:SetWidth(fillerWidth)
 	bottomRightExtensionBottom_3:SetHeight(wc3UI_Options.uiScale/16)
-	bottomRightExtensionBottom_3:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_2,"BOTTOMLEFT", wc3UI_Options.uiScale * 0.2768, 0)
+			bottomRightExtensionBottom_3:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_2,"BOTTOMLEFT", middleFillerWidth - fillerOverlap, 0)
 	bottomRightExtensionTop_3:Hide()
 	bottomRightExtensionBottom_3:Hide()
-	if(wc3UI_Options.uiScale >= 246) then
+	if(useSingleExtendedFiller)then
+		bottomRightExtensionTop_3:Hide()
+		bottomRightExtensionBottom_3:Hide()
+		elseif(forceExtendedFill or useConfiguredSegmentedFiller)then
+		bottomRightExtensionTop_3:Show()
+		bottomRightExtensionBottom_3:Show()
+	elseif(wc3UI_Options.uiScale >= 246) then
 		
 		bottomRightExtensionTop_3:Hide()
 		bottomRightExtensionBottom_3:Hide()
@@ -2128,9 +3027,15 @@ function AlignRightPart()
 
 		shiftExtra = 270 - wc3UI_Options.uiScale
 
-		bottomRightExtensionTop_1:Hide()
-		bottomRightExtensionTop_2:Hide()
-		bottomRightExtensionTop_3:Hide()
+		if(forceExtendedFill)then
+			bottomRightExtensionTop_1:Show()
+			bottomRightExtensionTop_2:Show()
+			bottomRightExtensionTop_3:Show()
+		else
+			bottomRightExtensionTop_1:Hide()
+			bottomRightExtensionTop_2:Hide()
+			bottomRightExtensionTop_3:Hide()
+		end
 
 		alignExtraHorizontal = 0
 		alignExtraHorizontal2 = 0
@@ -2214,20 +3119,26 @@ function AlignRightPart()
 					alignExtraHorizontal = 20
 					alignExtraHorizontal2 = 87
 					bottomRightExtensionTop_1:SetWidth(wc3UI_Options.uiScale/2 + 0)
-					bottomRightExtensionTop_2:SetWidth(wc3UI_Options.uiScale/2 + 25)
+						bottomRightExtensionTop_2:SetWidth(max((wc3UI_Options.uiScale/2 + 25) + middleFillerWidthOffset, 1))
 					if(wc3UI_Options.uiScale >= 242 and wc3UI_Options.uiScale <= 243)then
-						bottomRightExtensionTop_2:SetWidth(wc3UI_Options.uiScale/2 + 38)
+							bottomRightExtensionTop_2:SetWidth(max((wc3UI_Options.uiScale/2 + 38) + middleFillerWidthOffset, 1))
 
 					elseif(wc3UI_Options.uiScale <= 241)then
 						alignExtraHorizontal = 23
 						bottomRightExtensionTop_1:SetWidth(wc3UI_Options.uiScale/2 + 25)
 						alignExtraHorizontal2 = 102
-						bottomRightExtensionTop_2:SetWidth(wc3UI_Options.uiScale/2 + 35)
+							bottomRightExtensionTop_2:SetWidth(max((wc3UI_Options.uiScale/2 + 35) + middleFillerWidthOffset, 1))
 
 
 					end
 				end
 			end
+		end
+
+		if(forceExtendedFill)then
+			bottomRightExtensionTop_1:SetWidth(fillerWidth)
+				bottomRightExtensionTop_2:SetWidth(middleFillerWidth)
+			bottomRightExtensionTop_3:SetWidth(fillerWidth)
 		end
 
 		extension1:SetWidth(wc3UI_Options.uiScale)
@@ -2249,14 +3160,19 @@ function AlignRightPart()
 		extension2:SetPoint("BOTTOMLEFT", extension1, "BOTTOMRIGHT", -125, 0)
 
 
-		bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp + 1)
-		bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal2, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp + 1)
+		if(forceExtendedFill)then
+			bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground,"TOPLEFT", fillerStartX, fillerTopY)
+				bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionTop_1,"BOTTOMLEFT", fillerWidth - fillerOverlap, 0)
+		else
+			bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp + 1)
+				bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal2 + 2, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp + 1)
+		end
 
-		Wc3_UI_right_lid:SetWidth(wc3UI_Options.uiScale + offset)
+		Wc3_UI_right_lid:SetWidth(max(wc3UI_Options.uiScale + offset, rightPartLidWidth))
 		Wc3_UI_right_lid:SetPoint("BOTTOMLEFT", rightPart_middle, "BOTTOMLEFT", wc3UI_Options.uiScale*0.2833333333 - shiftWidth - shiftExtra, wc3UI_Options.uiScale * -0.3166 + wc3UI_Options.moveChatAreaUp)
 
-		bottomRight_Top:SetWidth(wc3UI_Options.uiScale + offset2)
-		bottomRight_Top:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.7259  - offset2, (wc3UI_Options.uiScale * 0.5208) + wc3UI_Options.moveChatAreaUp)
+			bottomRight_Top:SetWidth(wc3UI_Options.uiScale + offset2 + bottomRightTopExtraWidth)
+				bottomRight_Top:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.7259  - offset2 - fillerCapOverlap - bottomRightTopExtraWidth + rightPartOffsetX, (wc3UI_Options.uiScale * 0.5208) + wc3UI_Options.moveChatAreaUp + rightPartOffsetY)
 	end
 
 	-- Night elf aligner for bottom right
@@ -2290,7 +3206,7 @@ function AlignRightPart()
 
 		bottomRight_Top:SetWidth(wc3UI_Options.uiScale + wc3UI_Options.uiScale*0.088888)
 		bottomRight_Top:SetHeight(wc3UI_Options.uiScale/4 + wc3UI_Options.uiScale*0.088888/4)
-		bottomRight_Top:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.7259 - wc3UI_Options.uiScale*0.17037037, (wc3UI_Options.uiScale * 0.5208) + wc3UI_Options.moveChatAreaUp)
+		bottomRight_Top:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", wc3UI_Options.uiScale * -0.7259 - wc3UI_Options.uiScale*0.17037037 + rightPartOffsetX, (wc3UI_Options.uiScale * 0.5208) + wc3UI_Options.moveChatAreaUp + rightPartOffsetY)
 		
 		extraHeight = wc3UI_Options.uiScale * 0.022222
 		makeSmaller = 0
@@ -2317,39 +3233,92 @@ function AlignRightPart()
 			cutTexCoord = 0.25
 		elseif(wc3UI_Options.moveChatAreaUp > 30 and wc3UI_Options.moveChatAreaUp <= 40 )then
 			cutTexCoord = 0.38
-		elseif(wc3UI_Options.moveChatAreaUp >= 0 and wc3UI_Options.moveChatAreaUp <= 30 )then
+		elseif(wc3UI_Options.moveChatAreaUp <= 30 )then
 			cutTexCoord = 0.475
 		end
 		top = top + cutTexCoord
 		bottomRight_Middle:SetTexCoord(0, 1, top, 1 )
 
-		bottomRight_Middle:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", -37 + makeSmaller, 0)
+		bottomRight_Middle:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMRIGHT", -37 + makeSmaller + rightPartOffsetX, rightPartOffsetY)
 		
 		shiftWidth = 6
 		Wc3_UI_right_lid:SetPoint("BOTTOMLEFT", rightPart_middle, "BOTTOMLEFT", wc3UI_Options.uiScale*0.2833333333 - shiftWidth, wc3UI_Options.uiScale * -0.3166 + wc3UI_Options.moveChatAreaUp + 6)
 
-		bottomRightExtensionTop_1:Hide()
-		bottomRightExtensionTop_2:Hide()
-		bottomRightExtensionTop_3:Hide()
-
-		if(wc3UI_Options.uiScale <= 260)then
+		if(useSingleExtendedFiller)then
 			bottomRightExtensionTop_1:Show()
+			bottomRightExtensionBottom_1:Show()
+			bottomRightExtensionTop_2:Hide()
+			bottomRightExtensionBottom_2:Hide()
+			bottomRightExtensionTop_3:Hide()
+			bottomRightExtensionBottom_3:Hide()
+		else
+			bottomRightExtensionTop_1:Hide()
+			bottomRightExtensionTop_2:Hide()
+			bottomRightExtensionTop_3:Hide()
 
-			if(wc3UI_Options.uiScale >= 250)then
-				alignExtraHorizontal = 50
-			elseif(wc3UI_Options.uiScale >= 247 and wc3UI_Options.uiScale <= 249)then
-				alignExtraHorizontal = 60
-			else
-				alignExtraHorizontal = 35
-				alignExtraHorizontal2 = 5
-				bottomRightExtensionTop_2:Show()
-				bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_1,"BOTTOMLEFT", wc3UI_Options.uiScale * 0.2291 + alignExtraHorizontal2, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
-				bottomRightExtensionTop_2:SetTexCoord(1,0,0,1)
+			if(wc3UI_Options.uiScale <= 260)then
+				bottomRightExtensionTop_1:Show()
+
+				if(wc3UI_Options.uiScale >= 250)then
+					alignExtraHorizontal = 50
+				elseif(wc3UI_Options.uiScale >= 247 and wc3UI_Options.uiScale <= 249)then
+					alignExtraHorizontal = 60
+				else
+					alignExtraHorizontal = 35
+					alignExtraHorizontal2 = 5
+					bottomRightExtensionTop_2:Show()
+					bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_1,"BOTTOMLEFT", wc3UI_Options.uiScale * 0.2291 + alignExtraHorizontal2, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
+					bottomRightExtensionTop_2:SetTexCoord(1,0,0,1)
+				end
+				bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
 			end
-			bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
 		end
 	end
 
+	if(not rightFrame.WIIIUI_undeadSeamCover)then
+		rightFrame.WIIIUI_undeadSeamCover = rightFrame:CreateTexture(nil, "OVERLAY")
+		rightFrame.WIIIUI_undeadSeamCover:SetDrawLayer("OVERLAY", 2)
+	end
+
+	if(wc3UI_Options.theme == "undead")then
+		local undeadSeamCover
+		local seamCoverWidth, seamCoverOverlap
+
+		undeadSeamCover = rightFrame.WIIIUI_undeadSeamCover
+			seamCoverWidth = max(26, math.floor((wc3UI_Options.uiScale * 0.34) + 0.5))
+			seamCoverOverlap = max(10, math.floor((wc3UI_Options.uiScale * 0.045) + 0.5))
+
+		undeadSeamCover:ClearAllPoints()
+		undeadSeamCover:SetTexture("Interface\\Addons\\WIIIUI\\art\\undead\\bottom right\\BottomRightFillerTop")
+		undeadSeamCover:SetWidth(seamCoverWidth)
+		undeadSeamCover:SetHeight(wc3UI_Options.uiScale/4)
+		undeadSeamCover:SetTexCoord(0.12, 0.88, 0, 1)
+		undeadSeamCover:SetPoint("BOTTOMRIGHT", bottomRight_Top, "BOTTOMLEFT", seamCoverOverlap, 0)
+		undeadSeamCover:Show()
+	else
+		rightFrame.WIIIUI_undeadSeamCover:Hide()
+	end
+
+end
+
+local function AlignCogwheel()
+	local cogwheel, cogwheelHover
+	local edgeInsetX, edgeInsetY
+
+	cogwheel = _G['WIIIUI_cogwheel']
+	cogwheelHover = _G['WIIIUI_cogwheel_hover']
+	edgeInsetX = -6
+	edgeInsetY = 12
+
+	if(cogwheel)then
+		cogwheel:ClearAllPoints()
+		cogwheel:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", edgeInsetX, edgeInsetY)
+	end
+
+	if(cogwheelHover)then
+		cogwheelHover:ClearAllPoints()
+		cogwheelHover:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", edgeInsetX, edgeInsetY)
+	end
 end
 
 -- Re-align things on edit
@@ -2373,10 +3342,10 @@ function AlignUI()
 			AlignActionBarUIGrid()	-- Middle UI, Grid area
 			
 			AlignRightPart()		-- Right UI, The right part of the UI
-			AlignInventorySlots()	-- Align main inventory frame
 
 			leftFrame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", minimapFrame:GetWidth()/2 - 1, 0) -- UI is aligned based off this (mostly).
 			WIIIUI_SetParent(leftFrame, UIParent)
+			AlignInventorySlots()	-- Align main inventory frame
 
 			AlignHealthMana() 		-- Delay this to later stages, either the proper way or through an update nil?
 			AlignPetFrames()		-- Middle Top UI, aligns pet frame
@@ -2412,6 +3381,7 @@ function AlignUI()
 				end
 				AlignUltraWide()
 			end
+				AlignCogwheel()
 		
 			WIIIUI_SetScript(dummyFrame, "OnUpdate", nil)
 		end
@@ -2438,6 +3408,7 @@ function RefreshUltraWideLayout()
 	AlignRightPart()
 	AlignInventorySlots()
 	AlignUltraWide()
+	AlignCogwheel()
 end
 
 
@@ -2475,6 +3446,9 @@ function AlignUltraWide()
 		Wc3_UI_right_right_extendedFillerBottom_1:Hide()
 		Wc3_UI_right_right_extendedFillerBottom_2:Hide()
 		Wc3_UI_right_right_extendedFillerBottom_3:Hide()
+		if(rightFrame.WIIIUI_undeadSeamCover)then
+			rightFrame.WIIIUI_undeadSeamCover:Hide()
+		end
 
 	elseif(wc3UI_Options.centerSlimNoInv)then
 
@@ -2498,15 +3472,7 @@ function AlignUltraWide()
 	if(Wc3_UI_bottom_right_middle:IsVisible())then
 
 		Wc3_UI_bottom_right_top:ClearAllPoints()
-		if(wc3UI_Options.theme == "nightelf")then
-			Wc3_UI_bottom_right_top:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "TOPRIGHT", -wc3UI_Options.uiScale*0.9, -wc3UI_Options.uiScale*0.03846153)
-		else
-			if(wc3UI_Options.theme == "undead")then
-				Wc3_UI_bottom_right_top:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "TOPRIGHT", -wc3UI_Options.uiScale*0.734615, -wc3UI_Options.uiScale*0.03846153)
-			else
-				Wc3_UI_bottom_right_top:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "TOPRIGHT", wc3UI_Options.uiScale* -0.725833, -wc3UI_Options.uiScale*0.03846153)
-			end
-		end
+			Wc3_UI_bottom_right_top:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "TOPRIGHT", GetBottomRightTopAnchorOffset(), -wc3UI_Options.uiScale*0.03846153)
 		
 		Wc3_UI_bottom_right_bottom:ClearAllPoints()
 		Wc3_UI_bottom_right_bottom:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground, "BOTTOMRIGHT", wc3UI_Options.uiScale* -0.725833, 0)

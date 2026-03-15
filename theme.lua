@@ -13,14 +13,18 @@ function ChangeTheme()
 	Wc3_UI_extensionBackground:SetDrawLayer("BACKGROUND")
 	Wc3_UI_right_lid:SetDrawLayer("BORDER", 4)	
 	Wc3_UI_bottom_right_top:SetDrawLayer("ARTWORK", 5)
+	Wc3_UI_right_right_extendedFillerTop_1:SetDrawLayer("BORDER")
+	Wc3_UI_right_right_extendedFillerTop_2:SetDrawLayer("ARTWORK")
+	Wc3_UI_right_right_extendedFillerTop_3:SetDrawLayer("ARTWORK")
 
 	WIIIUI_SetParent(Wc3_UI_extension1, "WIIIUI_leftpart")
 	WIIIUI_SetParent(Wc3_UI_extension2, "WIIIUI_leftpart")
 	WIIIUI_SetParent(Wc3_UI_extension3, "WIIIUI_leftpart")
 
 	if(theme == "human")then
-		Wc3_UI_right_lid:SetDrawLayer("ARTWORK", 5)	
-		Wc3_UI_bottom_right_top:SetDrawLayer("BORDER", 4)	
+		Wc3_UI_right_right_extendedFillerTop_1:SetDrawLayer("OVERLAY")
+		Wc3_UI_right_lid:SetDrawLayer("BORDER", 4)	
+		Wc3_UI_bottom_right_top:SetDrawLayer("ARTWORK", 4)	
 
 		Wc3_UI_extension1:SetDrawLayer("OVERLAY")
 		Wc3_UI_extension2:SetDrawLayer("ARTWORK")
@@ -28,8 +32,9 @@ function ChangeTheme()
 		Wc3_UI_right_left:SetDrawLayer("BACKGROUND")
 	elseif(theme == "orc")then
 		
+		Wc3_UI_right_right_extendedFillerTop_1:SetDrawLayer("OVERLAY")
 		Wc3_UI_right_lid:SetDrawLayer("BORDER", 4)	
-		Wc3_UI_bottom_right_top:SetDrawLayer("OVERLAY", 5)
+		Wc3_UI_bottom_right_top:SetDrawLayer("ARTWORK", 4)
 		Wc3_UI_right_left:SetDrawLayer("ARTWORK")
 
 		Wc3_UI_extension1:SetDrawLayer("ARTWORK")
@@ -37,7 +42,9 @@ function ChangeTheme()
 		Wc3_UI_extension3:SetDrawLayer("BORDER")
 
 	elseif(theme == "undead")then
-		Wc3_UI_right_right_extendedFillerTop_1:SetDrawLayer("OVERLAY")
+		Wc3_UI_right_right_extendedFillerTop_1:SetDrawLayer("OVERLAY", 1)
+		Wc3_UI_right_right_extendedFillerTop_2:SetDrawLayer("OVERLAY", 1)
+		Wc3_UI_right_right_extendedFillerTop_3:SetDrawLayer("OVERLAY", 1)
 		Wc3_UI_extension1:SetDrawLayer("OVERLAY")
 		Wc3_UI_extension2:SetDrawLayer("ARTWORK")
 		Wc3_UI_extension3:SetDrawLayer("BORDER")

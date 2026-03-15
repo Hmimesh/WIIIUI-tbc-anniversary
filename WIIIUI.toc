@@ -1,6 +1,6 @@
 ## Interface: 20505
 ## Title: Warcraft III - UI
-## Version: 0.1.0
+## Version: 0.2.0
 ## Notes: WIIIUI port for TBC Anniversary
 ## Author: Fiurs-Hearth, port by hmimesh
 ## DefaultState: Enabled

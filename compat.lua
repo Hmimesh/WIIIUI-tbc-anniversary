@@ -83,6 +83,19 @@ end
 
 local ZERO_INSETS = { left = 0, right = 0, top = 0, bottom = 0 }
 local TOOLTIP_INSETS = { left = 10, right = 10, top = 10, bottom = 10 }
+local WIIIUI_TableContains = _G.tContains or function(list, item)
+	if type(list) ~= "table" then
+		return false
+	end
+
+	for _, value in pairs(list) do
+		if item == value then
+			return true
+		end
+	end
+
+	return false
+end
 local WrapScriptHandler
 
 local function ResolveNamedFrame(frameOrName)
@@ -485,4 +498,433 @@ WrapScriptHandler = function(scriptType, handler)
 
 		return unpack(results, 2)
 	end
+end
+
+function SetMainActionBarState(showMainActionBar)
+	for i = 1, 12 do
+		local mainButton = _G["ActionButton"..i]
+		if mainButton then
+			if showMainActionBar then
+				mainButton:Show()
+			else
+				mainButton:Hide()
+			end
+			mainButton:SetAlpha(showMainActionBar and 1 or 0)
+		end
+
+		local bonusButton = _G["BonusActionButton"..i]
+		if bonusButton then
+			bonusButton:SetAlpha(showMainActionBar and 0 or 1)
+		end
+	end
+end
+
+function RestoreManagedActionBarState()
+	for i = 1, 12 do
+		local mainButton = _G["ActionButton"..i]
+		if mainButton then
+			mainButton:Show()
+			mainButton:SetAlpha(1)
+		end
+
+		local bonusButton = _G["BonusActionButton"..i]
+		if bonusButton then
+			bonusButton:SetAlpha(1)
+		end
+	end
+end
+
+function GetTooltipLeftText(prefix, line)
+	local left = _G[prefix .. "TextLeft" .. line]
+
+	if(left and left.GetText)then
+		return left:GetText()
+	end
+end
+
+function GetBlockValue()
+	local BV_Prefix = "getExtendedData"
+	local BV_Tooltip = _G["getExtendedData"] or CreateFrame("GameTooltip", "getExtendedData", nil, "GameTooltipTemplate")
+	BV_Tooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
+
+	local __, totalStr = UnitStat("player", 1)
+	startStrengthRaces = {
+		["Human"] = 20,
+		["Dwarf"] = 22,
+		["Night Elf"] = 17,
+		["Gnome"] = 15,
+		["High Elf"] = 20,
+		["Orc"] = 23,
+		["Undead"] = 19,
+		["Tauren"] = 25,
+		["Troll"] = 21,
+		["Goblin"] = 23
+	}
+	local blockValue = floor((totalStr - startStrengthRaces[UnitRace("player")]) / 20)
+
+	local isShield = false
+	local MAX_INVENTORY_SLOTS = 19
+	for slot = 0, MAX_INVENTORY_SLOTS do
+		local hasItem = BV_Tooltip:SetInventoryItem("player", slot)
+
+		if hasItem then
+			for line = 1, 30 do
+				local leftText = GetTooltipLeftText(BV_Prefix, line)
+
+				if leftText then
+					local _, _, value = strfind(leftText, "Increases the block value of your shield by (%d+).")
+					if value then
+						blockValue = blockValue + tonumber(value)
+					end
+				end
+
+				if leftText then
+					local _, _, value = strfind(leftText, "(%d+) Block")
+					if value then
+						isShield = true
+						blockValue = blockValue + tonumber(value)
+					end
+				end
+			end
+		end
+	end
+
+	local blockFromTalents = 0
+	local MAX_TABS = GetNumTalentTabs()
+	for tab = 1, MAX_TABS do
+		local MAX_TALENTS = GetNumTalents(tab)
+
+		for talent = 1, MAX_TALENTS do
+			BV_Tooltip:SetTalent(tab, talent)
+			local MAX_LINES = BV_Tooltip:NumLines()
+
+			for line = 1, MAX_LINES do
+				local leftText = GetTooltipLeftText(BV_Prefix, line)
+				if leftText then
+					local _, _, value = strfind(leftText, "Increases the amount of damage absorbed by your shield by (%d+)%%.")
+					local _, _, valueAlt = strfind(leftText, "and increases the amount blocked by (%d+)%%.")
+					local name, iconTexture, tier, column, rank = GetTalentInfo(tab, talent)
+
+					if value and rank > 0 then
+						blockFromTalents = (blockValue * value)
+						line = MAX_LINES
+						talent = MAX_TALENTS
+						tab = MAX_TABS
+					end
+
+					if valueAlt and rank > 0 then
+						blockFromTalents = (blockValue * valueAlt)
+						line = MAX_LINES
+						talent = MAX_TALENTS
+						tab = MAX_TABS
+					end
+				end
+			end
+		end
+	end
+
+	blockValue = blockValue + blockFromTalents
+	return blockValue, isShield
+end
+
+function GetPlayerAura(searchText, auraType)
+	local GA_Prefix = "getExtendedDataAura"
+	local GA_Tooltip = _G["getExtendedDataAura"] or CreateFrame("GameTooltip", "getExtendedDataAura", nil, "GameTooltipTemplate")
+	GA_Tooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
+
+	if not auraType then
+		for i = 0, 31 do
+			local index = GetPlayerBuff(i, "HELPFUL")
+			if index > -1 then
+				WIIIUI_SetPlayerBuff(GA_Tooltip, index)
+				local MAX_LINES = GA_Tooltip:NumLines()
+
+				for line = 1, MAX_LINES do
+					local leftText = GetTooltipLeftText(GA_Prefix, line)
+					if leftText then
+						local value = {strfind(leftText, searchText)}
+						if value[1] then
+							return unpack(value)
+						end
+					end
+				end
+			end
+		end
+	elseif auraType == "HARMFUL" then
+		for i = 0, 6 do
+			local index = GetPlayerBuff(i, auraType)
+			if index > -1 then
+				WIIIUI_SetPlayerBuff(GA_Tooltip, index)
+				local MAX_LINES = GA_Tooltip:NumLines()
+
+				for line = 1, MAX_LINES do
+					local leftText = GetTooltipLeftText(GA_Prefix, line)
+					if leftText then
+						local value = {strfind(leftText, searchText)}
+						if value[1] then
+							return unpack(value)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+function GetSpellpowerValue()
+	local SP_Prefix = "getExtendedData"
+	local SP_Tooltip = _G["getExtendedData"] or CreateFrame("GameTooltip", "getExtendedData", nil, "GameTooltipTemplate")
+	SP_Tooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
+
+	local spellPower = 0
+	local arcanePower = 0
+	local firePower = 0
+	local frostPower = 0
+	local holyPower = 0
+	local naturePower = 0
+	local shadowPower = 0
+	local damagePower = 0
+	local MAX_INVENTORY_SLOTS = 19
+	local SpellPower_Set_Bonus = {}
+
+	for slot = 0, MAX_INVENTORY_SLOTS do
+		local hasItem = SP_Tooltip:SetInventoryItem("player", slot)
+
+		if hasItem then
+			local SET_NAME
+
+			for line = 1, SP_Tooltip:NumLines() do
+				local leftText = GetTooltipLeftText(SP_Prefix, line)
+
+				if leftText then
+					local _, _, value = strfind(leftText, "Equip: Increases damage and healing done by magical spells and effects by up to (%d+).")
+					if value then
+						spellPower = spellPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "Spell Damage %+(%d+)")
+					if value then
+						spellPower = spellPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Spell Damage and Healing")
+					if value then
+						spellPower = spellPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Damage and Healing Spells")
+					if value then
+						spellPower = spellPower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "Equip: Increases damage done by Arcane spells and effects by up to (%d+).")
+					if value then
+						arcanePower = arcanePower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Arcane Spell Damage")
+					if value then
+						arcanePower = arcanePower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "Equip: Increases damage done by Fire spells and effects by up to (%d+).")
+					if value then
+						firePower = firePower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "Fire Damage %+(%d+)")
+					if value then
+						firePower = firePower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Fire Spell Damage")
+					if value then
+						firePower = firePower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "Equip: Increases damage done by Frost spells and effects by up to (%d+).")
+					if value then
+						frostPower = frostPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "Frost Damage %+(%d+)")
+					if value then
+						frostPower = frostPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Frost Spell Damage")
+					if value then
+						frostPower = frostPower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "Equip: Increases damage done by Holy spells and effects by up to (%d+).")
+					if value then
+						holyPower = holyPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Holy Spell Damage")
+					if value then
+						holyPower = holyPower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "Equip: Increases damage done by Nature spells and effects by up to (%d+).")
+					if value then
+						naturePower = naturePower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Nature Spell Damage")
+					if value then
+						naturePower = naturePower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "Equip: Increases damage done by Shadow spells and effects by up to (%d+).")
+					if value then
+						shadowPower = shadowPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "Shadow Damage %+(%d+)")
+					if value then
+						shadowPower = shadowPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Shadow Spell Damage")
+					if value then
+						shadowPower = shadowPower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "(.+) %(%d/%d%)")
+					if value then
+						SET_NAME = value
+					end
+
+						_, _, value = strfind(leftText, "^Set: Increases damage and healing done by magical spells and effects by up to (%d+)%.")
+						if value and SET_NAME and not WIIIUI_TableContains(SpellPower_Set_Bonus, SET_NAME) then
+						tinsert(SpellPower_Set_Bonus, SET_NAME)
+						spellPower = spellPower + tonumber(value)
+					end
+				end
+			end
+		end
+	end
+
+	local MAX_TABS = GetNumTalentTabs()
+	for tab = 1, MAX_TABS do
+		local MAX_TALENTS = GetNumTalents(tab)
+
+		for talent = 1, MAX_TALENTS do
+			SP_Tooltip:SetTalent(tab, talent)
+			local MAX_LINES = SP_Tooltip:NumLines()
+
+			for line = 1, MAX_LINES do
+				local leftText = GetTooltipLeftText(SP_Prefix, line)
+				if leftText then
+					local _, _, value = strfind(leftText, "Increases spell damage and healing by up to (%d+)%% of your total Spirit.")
+					local name, iconTexture, tier, column, rank = GetTalentInfo(tab, talent)
+					if value and rank > 0 then
+						local stat, effectiveStat = UnitStat("player", 5)
+						spellPower = spellPower + floor(((tonumber(value) / 100) * effectiveStat))
+						line = MAX_LINES
+						talent = MAX_TALENTS
+						tab = MAX_TABS
+					end
+				end
+			end
+		end
+	end
+
+	local _, _, spellPowerFromAura = GetPlayerAura("Magical damage dealt is increased by up to (%d+).")
+	if spellPowerFromAura then
+		spellPower = spellPower + tonumber(spellPowerFromAura)
+		damagePower = damagePower + tonumber(spellPowerFromAura)
+	end
+
+	local _, _, spellPowerFromAuraAlt = GetPlayerAura("Increased damage done by magical spells and effects by (%d+).")
+	if spellPowerFromAuraAlt then
+		spellPower = spellPower + tonumber(spellPowerFromAuraAlt)
+		damagePower = damagePower + tonumber(spellPowerFromAuraAlt)
+	end
+
+	local secondaryPower = 0
+	local secondaryPowerName = ""
+	local storedPowers = {
+		arcane = 0,
+		fire = 0,
+		frost = 0,
+		holy = 0,
+		nature = 0,
+		shadow = 0,
+	}
+
+	if arcanePower > secondaryPower then
+		storedPowers.arcane = arcanePower
+		secondaryPowerName = SPELL_SCHOOL_ARCANE
+	end
+	if firePower > secondaryPower then
+		storedPowers.fire = firePower
+		secondaryPowerName = SPELL_SCHOOL_FIRE
+	end
+	if frostPower > secondaryPower then
+		storedPowers.frost = frostPower
+		secondaryPowerName = SPELL_SCHOOL_FROST
+	end
+	if holyPower > secondaryPower then
+		storedPowers.holy = holyPower
+		secondaryPowerName = SPELL_SCHOOL_HOLY
+	end
+	if naturePower > secondaryPower then
+		storedPowers.nature = naturePower
+		secondaryPowerName = SPELL_SCHOOL_NATURE
+	end
+	if shadowPower > secondaryPower then
+		storedPowers.shadow = shadowPower
+		secondaryPowerName = SPELL_SCHOOL_SHADOW
+	end
+
+	if(wc3UI_Options.VPlus)then
+		spellPower = spellPower + tonumber(math.floor(UnitStat("player", 4) * 0.33))
+	end
+
+	return spellPower, storedPowers, secondaryPowerName, damagePower
+end
+
+function GetHealingpowerValue()
+	local HP_Prefix = "getExtendedData"
+	local HP_Tooltip = _G["getExtendedData"] or CreateFrame("GameTooltip", "getExtendedData", nil, "GameTooltipTemplate")
+	HP_Tooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
+
+	local healPower = 0
+	local healPower_Set_Bonus = {}
+	local MAX_INVENTORY_SLOTS = 19
+
+	for slot = 0, MAX_INVENTORY_SLOTS do
+		local hasItem = HP_Tooltip:SetInventoryItem("player", slot)
+
+		if hasItem then
+			local SET_NAME
+
+			for line = 1, HP_Tooltip:NumLines() do
+				local leftText = GetTooltipLeftText(HP_Prefix, line)
+
+				if leftText then
+					local _, _, value = strfind(leftText, "Equip: Increases healing done by spells and effects by up to (%d+).")
+					if value then
+						healPower = healPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "Healing Spells %+(%d+)")
+					if value then
+						healPower = healPower + tonumber(value)
+					end
+					_, _, value = strfind(leftText, "^%+(%d+) Healing Spells")
+					if value then
+						healPower = healPower + tonumber(value)
+					end
+
+					_, _, value = strfind(leftText, "(.+) %(%d/%d%)")
+					if value then
+						SET_NAME = value
+					end
+						_, _, value = strfind(leftText, "^Set: Increases healing done by spells and effects by up to (%d+)%.")
+						if value and SET_NAME and not WIIIUI_TableContains(healPower_Set_Bonus, SET_NAME) then
+						tinsert(healPower_Set_Bonus, SET_NAME)
+						healPower = healPower + tonumber(value)
+					end
+				end
+			end
+		end
+	end
+
+	local _, _, healPowerFromAura = GetPlayerAura("Healing done by magical spells is increased by up to (%d+).")
+	if healPowerFromAura then
+		healPower = healPower + tonumber(healPowerFromAura)
+	end
+
+	return healPower
 end

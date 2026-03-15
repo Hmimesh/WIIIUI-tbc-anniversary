@@ -48,6 +48,117 @@ local editBoxFramesTable = {
 	"Hide"
 }
 
+local middleFillerWidthOffsetMin = -120
+local middleFillerWidthOffsetMax = 120
+
+function NormalizeMiddleFillerWidthOffset(number)
+	local offset = tonumber(number)
+
+	if(offset == nil)then
+		offset = tonumber(wc3UI_Options and wc3UI_Options.middleFillerWidthOffset) or 0
+	end
+
+	if(offset >= 0)then
+		offset = math.floor(offset + 0.5)
+	else
+		offset = math.ceil(offset - 0.5)
+	end
+
+	if(offset < middleFillerWidthOffsetMin)then
+		offset = middleFillerWidthOffsetMin
+	elseif(offset > middleFillerWidthOffsetMax)then
+		offset = middleFillerWidthOffsetMax
+	end
+
+	return offset
+end
+
+local function UpdateMiddleFillerWidthSliderValue(slider, value)
+	if(not slider or not slider.valueText)then
+		return
+	end
+
+	slider.valueText:SetText("Offset: "..tostring(NormalizeMiddleFillerWidthOffset(value)))
+end
+
+local function EnsureMiddleFillerWidthSlider()
+	if(not WIIIUI_menu or not WIIIUI_Config_RightPartWidth)then
+		return nil
+	end
+
+	local slider = _G['WIIIUI_Config_MiddleFillerWidthSlider']
+	if(slider)then
+		return slider
+	end
+
+	slider = CreateFrame("Slider", "WIIIUI_Config_MiddleFillerWidthSlider", WIIIUI_menu)
+	slider:SetWidth(150)
+	slider:SetHeight(16)
+	slider:SetPoint("TOPLEFT", WIIIUI_Config_RightPartWidth, "BOTTOMLEFT", 8, -28)
+	slider:SetOrientation("HORIZONTAL")
+	slider:SetMinMaxValues(middleFillerWidthOffsetMin, middleFillerWidthOffsetMax)
+	slider:SetValueStep(1)
+	slider:EnableMouseWheel(true)
+
+	local background = slider:CreateTexture(nil, "BACKGROUND")
+	background:SetTexture("Interface\\Buttons\\UI-SliderBar-Background")
+	background:SetPoint("LEFT", slider, "LEFT", 0, 0)
+	background:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
+	background:SetHeight(8)
+	slider.background = background
+
+	slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+	if(slider.GetThumbTexture)then
+		local thumbTexture = slider:GetThumbTexture()
+		if(thumbTexture)then
+			thumbTexture:SetWidth(16)
+			thumbTexture:SetHeight(24)
+		end
+	end
+
+	local label = WIIIUI_menu:CreateFontString("WIIIUI_menuMiddleFillerWidthText", "ARTWORK", "GameFontNormal")
+	label:SetText("Middle filler width")
+	label:SetPoint("BOTTOMLEFT", slider, "TOPLEFT", -8, 8)
+	slider.label = label
+
+	local valueText = slider:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	valueText:SetPoint("TOP", slider, "BOTTOM", 0, -2)
+	slider.valueText = valueText
+
+	local lowText = slider:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	lowText:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", 0, -2)
+	lowText:SetText(tostring(middleFillerWidthOffsetMin))
+	slider.lowText = lowText
+
+	local highText = slider:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	highText:SetPoint("TOPRIGHT", slider, "BOTTOMRIGHT", 0, -2)
+	highText:SetText(tostring(middleFillerWidthOffsetMax))
+	slider.highText = highText
+
+	slider:SetScript("OnValueChanged", function(self, value)
+		value = NormalizeMiddleFillerWidthOffset(value)
+		UpdateMiddleFillerWidthSliderValue(self, value)
+
+		if(self.syncingValue)then
+			return
+		end
+
+		wc3UI_Options.middleFillerWidthOffset = value
+
+		if(wc3UI_Options.ultraWide or wc3UI_Options.centerSlim or wc3UI_Options.centerSlimNoInv)then
+			RefreshUltraWideLayout()
+		else
+			AlignUI()
+		end
+	end)
+
+	slider:SetScript("OnMouseWheel", function(self, delta)
+		self:SetValue(NormalizeMiddleFillerWidthOffset(self:GetValue() + delta))
+	end)
+
+	return slider
+end
+
 local function HasCustomizeThemeData()
 	local options = wc3UI_Options
 	local theme = options and options.theme and tostring(options.theme)
@@ -80,19 +191,108 @@ local function HookCustomizeEditBoxEscapes(number)
 	end
 end
 
+local function HideMenuStandaloneFrames()
+	if WIIIUI_generalTab then
+		WIIIUI_generalTab:Hide()
+	end
+
+	if WIIIUI_customizeTab then
+		WIIIUI_customizeTab:Hide()
+	end
+
+	WIIIUI_ResetFrameInput(WIIIUI_customizedMainFrame)
+
+	if WIIIUI_customizedMainFrame then
+		WIIIUI_customizedMainFrame:Hide()
+	end
+end
+
+local GENERAL_MENU_EDITBOX_NAMES = {
+	"WIIIUI_menuEditboxUIScale",
+	"WIIIUI_menuEditboxExtendBottomRight",
+	"WIIIUI_menuEditboxPortraitHorizontal",
+	"WIIIUI_menuEditboxPortraitVertical",
+	"WIIIUI_menuEditboxPortraitScale",
+	"WIIIUI_Config_RightPartWidth",
+	"WIIIUI_menuEditboxCastbarAlignment",
+	"WIIIUI_menuEditboxHPThreshold"
+}
+
+local function PrepareGeneralMenuEditBox(editBox)
+	if not editBox then
+		return
+	end
+
+	if(type(editBox.SetAutoFocus) == "function")then
+		editBox:SetAutoFocus(false)
+	end
+	if(type(editBox.EnableMouse) == "function")then
+		editBox:EnableMouse(true)
+	end
+	if(type(editBox.EnableKeyboard) == "function")then
+		editBox:EnableKeyboard(true)
+	end
+	if(type(editBox.SetPropagateKeyboardInput) == "function")then
+		editBox:SetPropagateKeyboardInput(false)
+	end
+	if(type(editBox.EnableMouseWheel) == "function")then
+		editBox:EnableMouseWheel(true)
+	end
+
+	if(editBox.HookScript and not editBox.WIIIUIGeneralMenuInputHooked)then
+		editBox:HookScript("OnMouseDown", function(self)
+			if(WIIIUI_menu and WIIIUI_menu.StopMovingOrSizing)then
+				WIIIUI_menu:StopMovingOrSizing()
+			end
+			if(self.SetFocus)then
+				self:SetFocus()
+			end
+			if(self.HighlightText)then
+				self:HighlightText()
+			end
+		end)
+		editBox:HookScript("OnEditFocusGained", function(self)
+			if(type(self.EnableKeyboard) == "function")then
+				self:EnableKeyboard(true)
+			end
+			if(type(self.SetPropagateKeyboardInput) == "function")then
+				self:SetPropagateKeyboardInput(false)
+			end
+		end)
+		editBox:HookScript("OnEditFocusLost", function(self)
+			if(self.HighlightText)then
+				self:HighlightText(0, 0)
+			end
+		end)
+		editBox.WIIIUIGeneralMenuInputHooked = true
+	end
+end
+
+local function PrepareGeneralMenuEditBoxes()
+	for _, editBoxName in ipairs(GENERAL_MENU_EDITBOX_NAMES) do
+		PrepareGeneralMenuEditBox(_G[editBoxName])
+	end
+end
+
+function WIIIUI_ResetMenuToGeneralTab()
+	if type(GeneralTab_Clicked) ~= "function" or not WIIIUI_menu then
+		return
+	end
+
+	GeneralTab_Clicked()
+end
+
+function WIIIUI_HandleMenuHide()
+	HideMenuStandaloneFrames()
+end
+
 function HideAllFramesEvent()
 	if hideAllFramesEventHooked or not WIIIUI_menu or type(WIIIUI_menu.HookScript) ~= "function" then
 		return
 	end
 
 	hideAllFramesEventHooked = true
-	WIIIUI_menu:HookScript("OnHide", function()
-		GeneralTab_Clicked()
-		WIIIUI_generalTab:Hide()
-		WIIIUI_customizeTab:Hide()
-		WIIIUI_ResetFrameInput(WIIIUI_customizedMainFrame)
-		WIIIUI_customizedMainFrame:Hide()
-	end)
+	WIIIUI_menu:HookScript("OnHide", WIIIUI_HandleMenuHide)
 end
 
 -- Aligns our menu tabs
@@ -154,6 +354,8 @@ function GeneralTab_Clicked()
 	else
 		WIIIUI_menuEnableCustomizeDisabledText:Hide()
 	end
+
+	PrepareGeneralMenuEditBoxes()
 end
 
 function CustomizeTab_Clicked()
@@ -316,7 +518,7 @@ function CreateCustomizedFrames()
 
 			-- Hide
 			if(not _G["EditBox_"..number.."_Hide"])then
-				currentEditBox = CreateFrame("CheckButton", "EditBox_"..number.."_Hide", WIIIUI_customizedMainFrame, "OptionsCheckButtonTemplate")
+				currentEditBox = CreateFrame("CheckButton", "EditBox_"..number.."_Hide", WIIIUI_customizedMainFrame, "WIIIUI_OptionsCheckButtonTemplate")
 				_G["EditBox_"..number.."_HideText"]:SetText("Hide")
 				currentEditBox:SetScript("OnMouseUp", function()
 
@@ -1434,8 +1636,46 @@ function InitiateSavedVariables()
 	end
 
 	if wc3UI_Options.rightPartWidth == nil then
-		wc3UI_Options.rightPartWidth = wc3UI_Options.uiScale * 2.2 
+		wc3UI_Options.rightPartWidth = GetDefaultRightPartWidth(wc3UI_Options.uiScale)
 	end
+
+	wc3UI_Options.rightPartWidth = NormalizeRightPartWidth(wc3UI_Options.rightPartWidth)
+
+	if wc3UI_Options.rightPartWidthLockedToScale == nil then
+		wc3UI_Options.rightPartWidthLockedToScale = (wc3UI_Options.rightPartWidth == GetDefaultRightPartWidth(wc3UI_Options.uiScale))
+	end
+
+	if wc3UI_Options.middleFillerWidthOffset == nil then
+		wc3UI_Options.middleFillerWidthOffset = 0
+	end
+
+	wc3UI_Options.middleFillerWidthOffset = NormalizeMiddleFillerWidthOffset(wc3UI_Options.middleFillerWidthOffset)
+
+	CheckMiddleFillerWidth()
+
+		if wc3UI_Options.rightPartOffsetX == nil then
+			wc3UI_Options.rightPartOffsetX = 0
+		end
+
+		if wc3UI_Options.rightPartOffsetY == nil then
+			wc3UI_Options.rightPartOffsetY = 0
+		end
+
+		if wc3UI_Options.inventorySlotsOffsetX == nil then
+			wc3UI_Options.inventorySlotsOffsetX = 0
+		end
+
+		if wc3UI_Options.inventorySlotsOffsetY == nil then
+			wc3UI_Options.inventorySlotsOffsetY = 0
+		end
+
+			if wc3UI_Options.minimapActionSlotsOffsetX == nil then
+				wc3UI_Options.minimapActionSlotsOffsetX = 0
+			end
+
+			if wc3UI_Options.minimapActionSlotsOffsetY == nil then
+				wc3UI_Options.minimapActionSlotsOffsetY = 0
+			end
 
 	if wc3UI_Options.centerSlim == nil then
 		wc3UI_Options.centerSlim = false
@@ -1461,9 +1701,37 @@ function UpdateUI(extendNumber)
 	end
 end
 
+function GetDefaultRightPartWidth(uiScale)
+	local scale = tonumber(uiScale) or tonumber(wc3UI_Options and wc3UI_Options.uiScale) or 240
+	return math.floor((scale * 2.2) + 0.5)
+end
+
+function NormalizeRightPartWidth(number)
+	local width = tonumber(number)
+
+	if(width == nil)then
+		width = tonumber(wc3UI_Options and wc3UI_Options.rightPartWidth)
+	end
+
+	if(width == nil)then
+		width = GetDefaultRightPartWidth()
+	end
+
+	width = math.floor(width + 0.5)
+
+	if(width < 1)then
+		width = 1
+	end
+
+	return width
+end
+
 function CheckResizeInput()
 
 	local number
+	local newUIScale
+	local previousDefaultWidth
+	local shouldResizeRightPartWithScale
 
 	editbox = _G['WIIIUI_menuEditboxUIScale']
 	number = tonumber(editbox:GetText())
@@ -1478,7 +1746,14 @@ function CheckResizeInput()
 		ChatFrame1:AddMessage("|cffff0000WIIIUI WARNING - Size not supported above 270")
 	end
 
-	wc3UI_Options.uiScale = number
+	previousDefaultWidth = GetDefaultRightPartWidth(wc3UI_Options.uiScale)
+	shouldResizeRightPartWithScale = wc3UI_Options.rightPartWidthLockedToScale
+	if(shouldResizeRightPartWithScale == nil)then
+		shouldResizeRightPartWithScale = NormalizeRightPartWidth(wc3UI_Options.rightPartWidth) == previousDefaultWidth
+	end
+
+	newUIScale = number
+	wc3UI_Options.uiScale = newUIScale
 
 	editbox = _G['WIIIUI_menuEditboxPortraitHorizontal']
 	number = tonumber(editbox:GetText())
@@ -1488,6 +1763,12 @@ function CheckResizeInput()
 	number = tonumber(editbox:GetText())
 	wc3UI_Options.PortraitAlignmentY = number
 
+	if(shouldResizeRightPartWithScale)then
+		wc3UI_Options.rightPartWidth = GetDefaultRightPartWidth(newUIScale)
+		wc3UI_Options.rightPartWidthLockedToScale = true
+		CheckRightBlackChatPart()
+	end
+
 	AlignUI()
 
 end
@@ -1495,6 +1776,10 @@ end
 function CheckExtendInput(number)
 	
 	local number
+	local minExtend, maxExtend
+
+	minExtend = -20
+	maxExtend = 150
 
 	editbox = _G['WIIIUI_menuEditboxExtendBottomRight']
 	number = tonumber(editbox:GetText())
@@ -1502,13 +1787,13 @@ function CheckExtendInput(number)
 	if(number == nil)then
 		return
 	end
-	if(number < 0)then
-		editbox:SetText(0)
-		ChatFrame1:AddMessage("|cffff0000WIIIUI WARNING - ERROR: can not go below 0")
+	if(number < minExtend)then
+		editbox:SetText(minExtend)
+		ChatFrame1:AddMessage("|cffff0000WIIIUI WARNING - ERROR: can not go below "..minExtend)
 		return
-	elseif(number > 150) then
-		editbox:SetText(150)
-		ChatFrame1:AddMessage("|cffff0000WIIIUI WARNING - ERROR: can not go above 150")
+	elseif(number > maxExtend) then
+		editbox:SetText(maxExtend)
+		ChatFrame1:AddMessage("|cffff0000WIIIUI WARNING - ERROR: can not go above "..maxExtend)
 		return
 	end
 	
@@ -1952,13 +2237,16 @@ function ChangeRightBlackChatPart()
 	local number
 
 	editbox = _G['WIIIUI_Config_RightPartWidth']
-	number = tonumber(editbox:GetText())
+	number = NormalizeRightPartWidth(editbox:GetText())
 
 	wc3UI_Options.rightPartWidth  = number
-	WIIIUI_rightpartBackground:SetWidth(number)
+	wc3UI_Options.rightPartWidthLockedToScale = false
+	editbox:SetText(number)
 
 	if(wc3UI_Options.ultraWide or wc3UI_Options.centerSlim or wc3UI_Options.centerSlimNoInv)then
 		RefreshUltraWideLayout()
+	else
+		AlignUI()
 	end
 
 end
@@ -1966,5 +2254,22 @@ end
 function CheckRightBlackChatPart()
 
 	local editbox = _G['WIIIUI_Config_RightPartWidth']
-	editbox:SetText( math.floor(tonumber(wc3UI_Options.rightPartWidth)) )
+	editbox:SetText(NormalizeRightPartWidth(wc3UI_Options.rightPartWidth))
+end
+
+function CheckMiddleFillerWidth()
+	local slider = EnsureMiddleFillerWidthSlider()
+	local number
+
+	if(not slider)then
+		return
+	end
+
+	number = NormalizeMiddleFillerWidthOffset(wc3UI_Options.middleFillerWidthOffset)
+	wc3UI_Options.middleFillerWidthOffset = number
+	slider.syncingValue = true
+	slider:SetMinMaxValues(middleFillerWidthOffsetMin, middleFillerWidthOffsetMax)
+	slider:SetValue(number)
+	slider.syncingValue = nil
+	UpdateMiddleFillerWidthSliderValue(slider, number)
 end
