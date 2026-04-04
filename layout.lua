@@ -2896,6 +2896,7 @@ function AlignRightPart()
 
 	WIIIUI_rightpartBackground:SetWidth(rightPartVisualWidth)
 	WIIIUI_rightpartBackground:SetHeight(wc3UI_Options.uiScale * 0.5578 + wc3UI_Options.moveChatAreaUp)
+	WIIIUI_rightpartBackground:ClearAllPoints()
 	WIIIUI_rightpartBackground:SetPoint("BOTTOMLEFT", rightPart_left,"BOTTOMRIGHT", 3, 0)
 	rightFrame:SetWidth((rightPart_left:GetWidth() or 0) + (rightPart_middle:GetWidth() or 0) + (WIIIUI_rightpartBackground:GetWidth() or 0) + 16)
 	rightFrame:SetHeight(max((rightPart_middle:GetHeight() or 0), (WIIIUI_rightpartBackground:GetHeight() or 0) + (bottomRight_Top:GetHeight() or 0) + 16))
@@ -2921,8 +2922,13 @@ function AlignRightPart()
 	fillerEndInset = math.max(0, fillerEndInset - math.floor((rightPartStretchBonus + rightPartBackgroundBonus) * 1.0))
 		fillerOverlap = 0
 		fillerCapOverlap = 0
+		-- Visible-art ratio: orc/human filler textures have transparent right padding (162 of 256px)
+		local fillerTexRight = 1
+		if(wc3UI_Options.theme == "human" or wc3UI_Options.theme == "orc")then
+			fillerTexRight = 0.625
+		end
 		if(useConfiguredSegmentedFiller)then
-			fillerOverlap = max(6, math.floor((wc3UI_Options.uiScale * 0.02) + 0.5))
+			fillerOverlap = max(10, math.floor((wc3UI_Options.uiScale * 0.04) + 0.5))
 		end
 	if(forceExtendedFill)then
 		fillerEndInset = math.max(0, fillerEndInset - (extraRightPartWidth * 0.5))
@@ -2952,7 +2958,9 @@ function AlignRightPart()
 	bottomRightExtensionTop_1 = _G['Wc3_UI_right_right_extendedFillerTop_1']
 		bottomRightExtensionTop_1:SetWidth(firstFillerWidth)
 	bottomRightExtensionTop_1:SetHeight(wc3UI_Options.uiScale/4)
+	bottomRightExtensionTop_1:ClearAllPoints()
 	bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground,"TOPLEFT", fillerStartX, fillerTopY)
+	bottomRightExtensionTop_1:SetTexCoord(0, fillerTexRight, 0, 1)
 	bottomRightExtensionBottom_1 = _G['Wc3_UI_right_right_extendedFillerBottom_1']
 		bottomRightExtensionBottom_1:SetWidth(firstFillerWidth)
 	bottomRightExtensionBottom_1:SetHeight(wc3UI_Options.uiScale/16)
@@ -2973,8 +2981,9 @@ function AlignRightPart()
 	bottomRightExtensionTop_2 = _G['Wc3_UI_right_right_extendedFillerTop_2']
 		bottomRightExtensionTop_2:SetWidth(middleFillerWidth)
 	bottomRightExtensionTop_2:SetHeight(wc3UI_Options.uiScale/4)
+	bottomRightExtensionTop_2:ClearAllPoints()
 			bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionTop_1,"BOTTOMLEFT", firstFillerWidth - fillerOverlap, 0)
-	bottomRightExtensionTop_2:SetTexCoord(0,1,0,1)
+	bottomRightExtensionTop_2:SetTexCoord(0, fillerTexRight, 0, 1)
 	bottomRightExtensionBottom_2 = _G['Wc3_UI_right_right_extendedFillerBottom_2']
 		bottomRightExtensionBottom_2:SetWidth(middleFillerWidth)
 	bottomRightExtensionBottom_2:SetHeight(wc3UI_Options.uiScale/16)
@@ -2996,7 +3005,9 @@ function AlignRightPart()
 	bottomRightExtensionTop_3 = _G['Wc3_UI_right_right_extendedFillerTop_3']
 	bottomRightExtensionTop_3:SetWidth(fillerWidth)
 	bottomRightExtensionTop_3:SetHeight(wc3UI_Options.uiScale/4)
+	bottomRightExtensionTop_3:ClearAllPoints()
 			bottomRightExtensionTop_3:SetPoint("BOTTOMLEFT", bottomRightExtensionTop_2,"BOTTOMLEFT", middleFillerWidth - fillerOverlap, 0)
+	bottomRightExtensionTop_3:SetTexCoord(0, fillerTexRight, 0, 1)
 	bottomRightExtensionBottom_3 = _G['Wc3_UI_right_right_extendedFillerBottom_3']
 	bottomRightExtensionBottom_3:SetWidth(fillerWidth)
 	bottomRightExtensionBottom_3:SetHeight(wc3UI_Options.uiScale/16)
@@ -3161,10 +3172,14 @@ function AlignRightPart()
 
 
 		if(forceExtendedFill)then
+			bottomRightExtensionTop_1:ClearAllPoints()
 			bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", WIIIUI_rightpartBackground,"TOPLEFT", fillerStartX, fillerTopY)
+				bottomRightExtensionTop_2:ClearAllPoints()
 				bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionTop_1,"BOTTOMLEFT", fillerWidth - fillerOverlap, 0)
 		else
+			bottomRightExtensionTop_1:ClearAllPoints()
 			bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp + 1)
+				bottomRightExtensionTop_2:ClearAllPoints()
 				bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal2 + 2, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp + 1)
 		end
 
@@ -3267,9 +3282,11 @@ function AlignRightPart()
 					alignExtraHorizontal = 35
 					alignExtraHorizontal2 = 5
 					bottomRightExtensionTop_2:Show()
+					bottomRightExtensionTop_2:ClearAllPoints()
 					bottomRightExtensionTop_2:SetPoint("BOTTOMLEFT", bottomRightExtensionBottom_1,"BOTTOMLEFT", wc3UI_Options.uiScale * 0.2291 + alignExtraHorizontal2, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
 					bottomRightExtensionTop_2:SetTexCoord(1,0,0,1)
 				end
+				bottomRightExtensionTop_1:ClearAllPoints()
 				bottomRightExtensionTop_1:SetPoint("BOTTOMLEFT", rightPart_middle,"BOTTOMRIGHT", wc3UI_Options.uiScale * -0.09 + alignExtraHorizontal, wc3UI_Options.uiScale * 0.5206 + wc3UI_Options.moveChatAreaUp)
 			end
 		end
